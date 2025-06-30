@@ -1,2 +1,2 @@
-# imac
-Incheon Module for Angular momentum Calculation
+# icat
+Incheon Calculation for Angular momentum in real-time TD-DFT
