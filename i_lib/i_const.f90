@@ -1,0 +1,5 @@
+MODULE i_const
+  USE kinds, ONLY: DP
+  IMPLICIT NONE
+  COMPLEX(DP), PARAMETER::zi = (0.0_DP, 1.0_DP)
+END MODULE i_const

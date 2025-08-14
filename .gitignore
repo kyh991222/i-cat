@@ -1,3 +1,10 @@
+# temporary files
+*.i90
+*.swp
+
+# binary files
+*.x
+
 # Prerequisites
 *.d
 

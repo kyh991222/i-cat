@@ -3,5 +3,56 @@
     {
       "path": ".",
     }
-  ]
+  ],
+  "settings": {
+    "fortran.fortls.directories": [
+      "../../qe-debug/external/devxlib/src",
+      "../../qe-debug/include",
+      "../../qe-debug/upflib",
+      "../../qe-debug/XClib",
+      "../../qe-debug/Modules",
+      "../../qe-debug/FFTXlib/src",
+      "../../qe-debug/LAXlib",
+      "../../qe-debug/UtilXlib",
+      "../../qe-debug/MBD",
+      "../../qe-debug/KS_Solvers",
+      "../../qe-debug/PW/src/",
+      "../../qe-debug/dft-d3/",
+      "./e_lib/**",
+      "./i_lib/**",
+      "./src/**",
+    ],
+    "fortran.linter.extraArgs": [
+      // ... option for linting
+      "-no-preprocess-only",
+      "-warn all",
+      "-diag-enable=all",
+      "-no-save-temps",
+      "-nokeep",
+      "-syntax-only",
+      // ... qe options
+      "-nomodule", // no .mod file
+      "-fpp",
+      "-allow",
+      "nofpp_comments",
+      "-D__DFTI", // Descrete Fourier Transformation Interface
+      "-D__MPI", // MPI
+    ],
+    "fortran.linter.includePaths": [
+      "${workspaceFolder}/../external/devxlib/src",
+      "${workspaceFolder}/../include",
+      "${workspaceFolder}/../upflib",
+      "${workspaceFolder}/../XClib",
+      "${workspaceFolder}/../Modules",
+      "${workspaceFolder}/../FFTXlib/src",
+      "${workspaceFolder}/../LAXlib",
+      "${workspaceFolder}/../UtilXlib",
+      "${workspaceFolder}/../MBD",
+      "${workspaceFolder}/../KS_Solvers",
+      "${workspaceFolder}/../PW/src/",
+      "${workspaceFolder}/../dft-d3/",
+      "${workspaceFolder}/e_lib/",
+      "${workspaceFolder}/i_lib/",
+    ],
+  }
 }
