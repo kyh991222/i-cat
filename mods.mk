@@ -4,6 +4,10 @@ endef
 
 include $(TOPDIR)/make.inc
 
+DFLAGS+=-D__OPENMP
+FFLAGS+=-qopenmp
+LDFLAGS+=-qopenmp
+
 # Quantum ESPRESSO libraries
 MODFLAGS= \
 	$(BASEMOD_FLAGS) \

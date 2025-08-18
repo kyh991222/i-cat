@@ -41,7 +41,6 @@ SUBROUTINE i_ppsi(psi_, p_psi, iks)
   INTEGER::ibnd, ipol, ipw
   COMPLEX(DP)::k_val, kg_val
   !
-  p_psi = DCMPLX(0.0D0, 0.0D0)
   DO ipol = 1, 3
     k_val = xk(ipol, iks)
     DO ipw = 1, npw

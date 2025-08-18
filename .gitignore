@@ -1,6 +1,7 @@
 # temporary files
 *.i90
 *.swp
+*__genmod.f90
 
 # binary files
 *.x

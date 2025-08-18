@@ -1,40 +1,58 @@
 PROGRAM i_berry
   USE kinds, ONLY: DP
-  USE io_global, ONLY: stdout
+  USE io_global, ONLY: ionode, stdout
   USE e_wvfct, ONLY: init_evc, get_evc, &
                      nbnd, nks, npwx, npol, noncolin, &
-                     npw, ngk, psi_ => evc
+                     npw, ngk, psi_
   USE i_berry_vars, ONLY: i_berry_init, i_berry_fin, berry_kc
   USE constants, ONLY: RYTOEV
   USE ener, ONLY: ef
+  USE buffers, ONLY: close_buffer
   IMPLICIT NONE
+  !$OMP THREADPRIVATE(npw)
   INTEGER::iks, apol
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::BC_mat(:, :, :) !< (n,m,b) <nk|BC|mk> (BC=Ap_b or p_bA)
+#ifdef __OPENMP
+  INTEGER, EXTERNAL::omp_get_num_threads
+#endif
   !
   !> init
   CALL e_env("i_berry")
   CALL i_berry_init()
   CALL e_init()
 
+  !> calc
+  !$OMP PARALLEL PRIVATE(iks, p_psi, p_mat)
+  ALLOCATE (psi_(npwx*npol, nbnd))
   ALLOCATE (p_psi(npwx*npol, nbnd, 3))
   ALLOCATE (p_mat(nbnd, nbnd, 3))
-  ALLOCATE (A_psi(npwx*npol, nbnd))
-  ALLOCATE (BC_psi(nbnd, nbnd, 3))
-
-  !> calc
+  ! ALLOCATE (A_psi(npwx*npol, nbnd))
+  ! ALLOCATE (BC_psi(nbnd, nbnd, 3))
+#ifdef __OPENMP
+  !$OMP MASTER
+  IF (ionode) THEN
+    WRITE (stdout, *)
+    WRITE (stdout, '(5X, "i_berry with omp ", I4, " threads")') omp_get_num_threads()
+  END IF
+  !$OMP END MASTER
+#else
   CALL init_evc()
+#endif
+  !$OMP DO REDUCTION(+:berry_kc), SCHEDULE(dynamic)
   DO iks = 1, nks
     npw = ngk(iks)
+    !$OMP CRITICAL
     CALL get_evc(iks)
+    !$OMP END CRITICAL
 
     !... charge current
     CALL i_ppsi(psi_, p_psi, iks)
-    CALL i_observ_pol(p_psi, p_mat)
-    CALL i_berry_calc(p_mat, berry_kc)
+    CALL i_observ_pol(psi_, p_psi, p_mat)
+    CALL i_berry_calc(p_mat, p_mat, berry_kc, iks)
 
     !... spin current
     ! TODO
@@ -49,8 +67,9 @@ PROGRAM i_berry
     !   CALL i_observ_pol(BC_psi, BC_mat)
     ! END DO
   END DO
-
-  DEALLOCATE (p_psi, p_mat)
+  !$OMP END DO
+  DEALLOCATE (psi_, p_psi, p_mat)
+  !$OMP END PARALLEL
 
   !> end
   CALL i_berry_fin()
@@ -59,23 +78,27 @@ PROGRAM i_berry
 CONTAINS
   !> O_mat = < psi_ | bpsi >
   !> wrapper for each pol
-  SUBROUTINE i_observ_pol(bpsi, O_mat)
-    COMPLEX(DP), INTENT(in) :: bpsi(:, :, :)
-    COMPLEX(DP), INTENT(out) :: O_mat(:, :, :)
+  SUBROUTINE i_observ_pol(psi_in, bpsi, O_mat)
+    COMPLEX(DP), INTENT(IN)::psi_in(npwx*npol, nbnd)
+    COMPLEX(DP), INTENT(IN) :: bpsi(:, :, :)
+    COMPLEX(DP), INTENT(OUT) :: O_mat(:, :, :)
     INTEGER::ipol
+    O_mat = 0.0_DP
     DO ipol = 1, 3
-      CALL i_observ(psi_, bpsi(:, :, ipol), O_mat(:, :, ipol))
+      CALL i_observ(psi_in, bpsi(:, :, ipol), O_mat(:, :, ipol))
     END DO
   END SUBROUTINE i_observ_pol
   !
   !> berry curvature for operator O
-  SUBROUTINE i_berry_calc(j_nma, berryO_kc)
+  SUBROUTINE i_berry_calc(j_nma, p_mat_in, berryO_kc, iks)
     USE i_const, ONLY: zi
     USE i_berry_vars, ONLY: eps, eta, E_fermi
     USE wvfct, ONLY: et
     USE e_wvfct, ONLY: nks
-    COMPLEX(DP), INTENT(in) :: j_nma(:, :, :) !< current for operator O
-    REAL(DP), INTENT(out) :: berryO_kc(nks, 3) !< Omega^O_c(k)
+    COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
+    COMPLEX(DP), INTENT(IN)::p_mat_in(nbnd, nbnd, 3)
+    REAL(DP), INTENT(OUT) :: berryO_kc(nks, 3) !< Omega^O_c(k)
+    INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol
     REAL(DP)::et_i, et_j
     REAL(DP)::M_val !< tmp value
@@ -97,7 +120,7 @@ CONTAINS
             ipol = MOD(kpol, 3) + 1
             jpol = MOD(kpol + 1, 3) + 1
 
-            QG_val = j_nma(ibnd, jbnd, ipol)*p_mat(jbnd, ibnd, jpol)
+            QG_val = j_nma(ibnd, jbnd, ipol)*p_mat_in(jbnd, ibnd, jpol)
             berryO_nkc(kpol) = berryO_nkc(kpol) - AIMAG(QG_val)*M_val
             ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
           END DO
