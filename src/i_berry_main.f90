@@ -8,6 +8,7 @@ PROGRAM i_berry
   USE constants, ONLY: RYTOEV
   USE ener, ONLY: ef
   USE buffers, ONLY: close_buffer
+  USE i_omp, ONLY: i_read_mem_kb
   IMPLICIT NONE
   !$OMP THREADPRIVATE(npw)
   INTEGER::iks, apol
@@ -72,6 +73,7 @@ PROGRAM i_berry
   !$OMP END PARALLEL
 
   !> end
+  CALL i_read_mem_kb()
   CALL i_berry_fin()
   CALL e_fin("i_berry")
   STOP
