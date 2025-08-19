@@ -10,15 +10,16 @@ SUBROUTINE i_observ(apsi, bpsi, observ)
   COMPLEX(DP), INTENT(OUT) :: observ(nbnd, nbnd)
   INTEGER ::ibnd, jbnd, ipw
   !
-  observ(:, :) = DCMPLX(0.0D0, 0.0D0)
   DO ibnd = 1, nbnd
     DO jbnd = 1, nbnd
       DO ipw = 1, npw
-        observ(ibnd, jbnd) = observ(ibnd, jbnd) + bpsi(ipw, ibnd)*CONJG(apsi(ipw, jbnd))
+        observ(ibnd, jbnd) = observ(ibnd, jbnd) &
+                             + bpsi(ipw, ibnd)*CONJG(apsi(ipw, jbnd))
       END DO
       IF (noncolin) THEN
         DO ipw = npwx + 1, npwx + npw
-          observ(ibnd, jbnd) = observ(ibnd, jbnd) + bpsi(ipw, ibnd)*CONJG(apsi(ipw, jbnd))
+          observ(ibnd, jbnd) = observ(ibnd, jbnd) &
+                               + bpsi(ipw, ibnd)*CONJG(apsi(ipw, jbnd))
         END DO
       END IF
     END DO
