@@ -2,7 +2,6 @@
 MODULE e_wvfct
   USE kinds, ONLY: DP
   !... evc values
-  USE wavefunctions, ONLY: evc
   USE lsda_mod, ONLY: lsda
   USE noncollin_module, ONLY: noncolin
   !... evc range
@@ -10,13 +9,17 @@ MODULE e_wvfct
   USE klist, ONLY: nks
   USE noncollin_module, ONLY: npol
   !... evc loop
-  USE wvfct, ONLY: npw
   USE klist, ONLY: ngk, igk_k
   IMPLICIT NONE
   SAVE
-  COMPLEX(DP), ALLOCATABLE::psi_(:, :)
-  !< Thread Private evc for openmp
-  !$OMP THREADPRIVATE(psi_)
+  !... variables to applying thread private.
+  INTEGER ::  npw
+  !! the number of plane waves
+  !$OMP THREADPRIVATE(npw)
+  COMPLEX(DP), ALLOCATABLE::evc(:, :)
+  !! wavefunctions in the PW basis set.
+  !! noncolinear case: first index is a combined PW + spin index
+  !$OMP THREADPRIVATE(evc)
   !
   ! COMPLEX(DP), ALLOCATABLE::e_evc(:, :, :)
   !< total wavefunctions in the form of evc(:, :, ik)
@@ -24,7 +27,6 @@ MODULE e_wvfct
 CONTAINS
   SUBROUTINE init_evc()
     USE io_files, ONLY: iunwfc, nwordwfc, tmp_dir, diropn
-    USE wavefunctions, ONLY: evc
     LOGICAL::exst
     INTEGER::iks
     INTEGER, EXTERNAL :: find_free_unit
@@ -40,7 +42,7 @@ CONTAINS
 #ifdef __OPENMP
     CALL init_evc()
 #endif
-    CALL get_buffer(psi_, nwordwfc, iunwfc, iks)
+    CALL get_buffer(evc, nwordwfc, iunwfc, iks)
 #ifdef __OPENMP
     CLOSE (iunwfc, STATUS='KEEP')
 #endif

@@ -3,7 +3,7 @@ PROGRAM i_berry
   USE io_global, ONLY: ionode, stdout
   USE e_wvfct, ONLY: init_evc, get_evc, &
                      nbnd, nks, npwx, npol, noncolin, &
-                     npw, ngk, psi_
+                     npw, ngk, evc
   USE i_berry_vars, ONLY: i_berry_init, i_berry_fin, berry_kc, &
                           E_cnt, AHC
   USE constants, ONLY: RYTOEV
@@ -11,7 +11,6 @@ PROGRAM i_berry
   USE buffers, ONLY: close_buffer
   USE i_omp, ONLY: i_read_mem_kb
   IMPLICIT NONE
-  !$OMP THREADPRIVATE(npw)
   INTEGER::iks, apol
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
@@ -29,7 +28,7 @@ PROGRAM i_berry
 
   !> calc
   !$OMP PARALLEL PRIVATE(iks, p_psi, p_mat)
-  ALLOCATE (psi_(npwx*npol, nbnd))
+  ALLOCATE (evc(npwx*npol, nbnd))
   ALLOCATE (p_psi(npwx*npol, nbnd, 3))
   ALLOCATE (p_mat(nbnd, nbnd, 3))
   ! ALLOCATE (A_psi(npwx*npol, nbnd))
@@ -53,8 +52,8 @@ PROGRAM i_berry
     !$OMP END CRITICAL
 
     !... charge current
-    CALL i_ppsi(psi_, p_psi, iks)
-    CALL i_observ_pol(psi_, p_psi, p_mat)
+    CALL i_ppsi(evc, p_psi, iks)
+    CALL i_observ_pol(evc, p_psi, p_mat)
     CALL i_berry_calc(p_mat, p_mat, berry_kc, AHC, iks)
     !... spin current
     ! IF (lspin) THEN
@@ -71,25 +70,25 @@ PROGRAM i_berry
     ! END IF
   END DO
   !$OMP END DO
-  DEALLOCATE (psi_, p_psi, p_mat)
+  DEALLOCATE (evc, p_psi, p_mat)
   !$OMP END PARALLEL
 
   !> end
-  CALL i_read_mem_kb()
+  ! CALL i_read_mem_kb()
   CALL i_berry_fin()
   CALL e_fin("i_berry")
   STOP
 CONTAINS
   !> O_mat = < psi_ | bpsi >
   !> wrapper for each pol
-  SUBROUTINE i_observ_pol(psi_in, bpsi, O_mat)
-    COMPLEX(DP), INTENT(IN)::psi_in(npwx*npol, nbnd)
+  SUBROUTINE i_observ_pol(psi_, bpsi, O_mat)
+    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(IN) :: bpsi(:, :, :)
     COMPLEX(DP), INTENT(OUT) :: O_mat(:, :, :)
     INTEGER::ipol
     O_mat = 0.0_DP
     DO ipol = 1, 3
-      CALL i_observ(psi_in, bpsi(:, :, ipol), O_mat(:, :, ipol))
+      CALL i_observ(psi_, bpsi(:, :, ipol), O_mat(:, :, ipol))
     END DO
   END SUBROUTINE i_observ_pol
   !
