@@ -69,7 +69,6 @@ CONTAINS
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
       Emin_Ry = E_min/RYTOEV
       Emax_Ry = E_max/RYTOEV
-      ALLOCATE (AHC(E_cnt, 3))
     END IF
   END SUBROUTINE i_berry_init
   !

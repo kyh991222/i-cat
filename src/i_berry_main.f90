@@ -104,7 +104,7 @@ CONTAINS
     REAL(DP), INTENT(OUT) :: berryO_kc(nks, 3) !< Omega^O_c(k)
     INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol
-    REAL(DP)::et_i, et_j
+    REAL(DP)::et_i, dE
     COMPLEX(DP)::M_val !< tmp value
     COMPLEX(DP)::QG_val !< Quantum Geometric
     REAL(DP)::berryO_nkc(3) !< Omega_nc (k)
@@ -116,9 +116,9 @@ CONTAINS
       berryO_nkc = 0.0_DP
       ! QM_nkc = 0.0_DP
       DO jbnd = 1, nbnd
-        et_j = et(jbnd, iks)
-        IF (ABS(et(ibnd, iks) - et(jbnd, iks)) > eps) THEN
-          M_val = 2/(et_i - et_j + zi*eta)**2
+        dE = et_i - et(jbnd, iks)
+        IF (ABS(dE) > eps) THEN
+          M_val = 2/(dE + zi*eta)**2
           DO kpol = 1, 3
             ! fortran array index start from 1 (not 0)
             ipol = MOD(kpol, 3) + 1
