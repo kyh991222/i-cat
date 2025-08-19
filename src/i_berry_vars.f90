@@ -44,7 +44,8 @@ CONTAINS
   END SUBROUTINE i_berry_init
   !
   SUBROUTINE i_berry_fin()
-    USE constants, ONLY: BOHR_RADIUS_ANGS, e2
+    USE constants, ONLY: BOHR_RADIUS_ANGS
+    USE i_const, ONLY: m_inv
     USE klist, ONLY: xk
     USE e_wvfct, ONLY: nks
     INTEGER::iks
@@ -53,13 +54,13 @@ CONTAINS
     INTEGER::iuBerry = 204
     CHARACTER(LEN=*), PARAMETER::fnBerry = 'berry.dat'
     !
-    conversion_factor = (e2*BOHR_RADIUS_ANGS)**2
-    berry_kc = berry_kc*conversion_factor
-    !
-    OPEN (iuBerry, file=fnBerry)
 1999 FORMAT("# iks", 6(',', A13))
-    WRITE (iuBerry, 1999) "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
 2000 FORMAT(1X, I4, 1X, 6(E13.6, 1X))
+    !
+    conversion_factor = (m_inv*BOHR_RADIUS_ANGS)**2
+    berry_kc = berry_kc*conversion_factor
+    OPEN (iuBerry, file=fnBerry)
+    WRITE (iuBerry, 1999) "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
     DO iks = 1, nks
       WRITE (iuBerry, 2000) iks, xk(1:3, iks), berry_kc(iks, 1:3)
     END DO
