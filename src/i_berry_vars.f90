@@ -67,8 +67,8 @@ CONTAINS
     E_fermi = E_fermi/RYTOEV
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
-      Emin_Ry = E_min/RYTOEV - E_fermi
-      Emax_Ry = E_max/RYTOEV - E_fermi
+      Emin_Ry = E_min/RYTOEV + E_fermi
+      Emax_Ry = E_max/RYTOEV + E_fermi
       ALLOCATE (AHC(E_cnt, 3))
     END IF
   END SUBROUTINE i_berry_init
