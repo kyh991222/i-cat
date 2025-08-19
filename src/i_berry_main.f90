@@ -53,7 +53,7 @@ PROGRAM i_berry
 
     !... charge current
     CALL i_ppsi(evc, p_psi, iks)
-    CALL i_observ_pol(evc, p_psi, p_mat)
+    CALL i_observ_pol(p_psi, p_mat)
     CALL i_berry_calc(p_mat, p_mat, berry_kc, AHC, iks)
     !... spin current
     ! IF (lspin) THEN
@@ -81,14 +81,13 @@ PROGRAM i_berry
 CONTAINS
   !> O_mat = < psi_ | bpsi >
   !> wrapper for each pol
-  SUBROUTINE i_observ_pol(psi_, bpsi, O_mat)
-    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+  SUBROUTINE i_observ_pol(bpsi, O_mat)
     COMPLEX(DP), INTENT(IN) :: bpsi(:, :, :)
     COMPLEX(DP), INTENT(OUT) :: O_mat(:, :, :)
     INTEGER::ipol
     O_mat = 0.0_DP
     DO ipol = 1, 3
-      CALL i_observ(psi_, bpsi(:, :, ipol), O_mat(:, :, ipol))
+      CALL i_observ(evc, bpsi(:, :, ipol), O_mat(:, :, ipol))
     END DO
   END SUBROUTINE i_observ_pol
   !
