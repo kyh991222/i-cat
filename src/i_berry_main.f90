@@ -32,7 +32,8 @@ PROGRAM i_berry
   ALLOCATE (p_psi(npwx*npol, nbnd, 3))
   ALLOCATE (p_mat(nbnd, nbnd, 3))
   ! ALLOCATE (A_psi(npwx*npol, nbnd))
-  ! ALLOCATE (BC_psi(nbnd, nbnd, 3))
+  ! ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
+  ! ALLOCATE (BC_mat(nbnd, nbnd, 3))
 #ifdef __OPENMP
   !$OMP MASTER
   IF (ionode) THEN
@@ -56,7 +57,7 @@ PROGRAM i_berry
     CALL i_berry_calc(p_mat, p_mat, berry_kc, iks)
 
     !... spin current
-    ! TODO
+    ! IF (lspin) THEN
     ! DO apol = 1, 3
     !   ! <u_nk| pS |u_mk>
     !   CALL i_spsi(psi_, A_psi, apol)
@@ -67,6 +68,7 @@ PROGRAM i_berry
     !   CALL i_spsi(p_psi, BC_psi, apol)
     !   CALL i_observ_pol(BC_psi, BC_mat)
     ! END DO
+    ! END IF
   END DO
   !$OMP END DO
   DEALLOCATE (psi_, p_psi, p_mat)
@@ -103,10 +105,10 @@ CONTAINS
     INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol
     REAL(DP)::et_i, et_j
-    REAL(DP)::M_val !< tmp value
-    COMPLEX(DP)::QG_val !< Quantum Geometric * M_val
-    COMPLEX(DP)::berryO_nkc(3) !< Omega_nc (k)
-    COMPLEX(DP)::QM_nkc(3) !< d_nc(k)
+    COMPLEX(DP)::M_val !< tmp value
+    COMPLEX(DP)::QG_val !< Quantum Geometric
+    REAL(DP)::berryO_nkc(3) !< Omega_nc (k)
+    ! COMPLEX(DP)::QM_nkc(3) !< d_nc(k)
     !
     DO ibnd = 1, nbnd
       !> calculate Omega_nm(k) using kubo formula
@@ -122,8 +124,8 @@ CONTAINS
             ipol = MOD(kpol, 3) + 1
             jpol = MOD(kpol + 1, 3) + 1
 
-            QG_val = j_nma(ibnd, jbnd, ipol)*p_mat_in(jbnd, ibnd, jpol)
-            berryO_nkc(kpol) = berryO_nkc(kpol) - AIMAG(QG_val)*M_val
+            QG_val = j_nma(ibnd, jbnd, ipol)*p_mat_in(jbnd, ibnd, jpol)*M_val
+            berryO_nkc(kpol) = berryO_nkc(kpol) - AIMAG(QG_val)
             ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
           END DO
         END IF

@@ -4,8 +4,21 @@ MODULE i_berry_vars
   PUBLIC
   REAL(DP)::eps = 1.0D-4
   REAL(DP)::eta = 1.0D-12
+  !... Berry curvature
   REAL(DP)::E_fermi = 0
   REAL(DP), ALLOCATABLE::berry_kc(:, :) !< Omega_c(k)
+  !... Anomalous Hall Conductivity
+  REAL(DP)::nk_inv
+  REAL(DP), PRIVATE::E_min, E_max
+  REAL(DP)::Emin_Ry, Emax_Ry
+  INTEGER::E_cnt = 0
+  REAL(DP), ALLOCATABLE::AHC(:, :) !< sigma_c(E)
+  !... spin
+  LOGICAL::lspin = .FALSE.
+  !... orbital
+  LOGICAL::lorb = .FALSE.
+  !... relativistic SLI
+  LOGICAL::lSLI = .FALSE.
 CONTAINS
   SUBROUTINE i_berry_init()
     USE constants, ONLY: RYTOEV
@@ -15,11 +28,15 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
+    USE klist, ONLY: nkstot
     USE ener, ONLY: ef
     USE e_wvfct, ONLY: nks
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
-    NAMELIST /icat_berry/ prefix, outdir, eta, E_fermi
+    NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
+      E_fermi, & !< Berry curvature
+      E_min, E_max, E_cnt, & !< AHC
+      lspin, lorb, lSLI !< etc.
     ! read
     CALL e_open_stdin()
     IF (ionode) READ (qestdin, icat_berry, IOSTAT=ios)
@@ -30,6 +47,12 @@ CONTAINS
     CALL mp_bcast(outdir, ionode_id, intra_image_comm)
     CALL mp_bcast(eta, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
+    CALL mp_bcast(E_min, ionode_id, intra_image_comm)
+    CALL mp_bcast(E_max, ionode_id, intra_image_comm)
+    CALL mp_bcast(E_cnt, ionode_id, intra_image_comm)
+    CALL mp_bcast(lspin, ionode_id, intra_image_comm)
+    CALL mp_bcast(lorb, ionode_id, intra_image_comm)
+    CALL mp_bcast(lSLI, ionode_id, intra_image_comm)
     !
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
@@ -38,9 +61,16 @@ CONTAINS
     ! setup
     ALLOCATE (berry_kc(nks, 3))
     berry_kc = 0.0_DP
+    nk_inv = 1/nkstot
     ! convert eV to Ry
-    E_fermi = E_fermi/RYTOEV
     eta = eta/RYTOEV
+    E_fermi = E_fermi/RYTOEV
+    IF (E_cnt /= 0) THEN
+      CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
+      Emin_Ry = E_min/RYTOEV
+      Emax_Ry = E_max/RYTOEV
+      ALLOCATE (AHC(E_cnt, 3))
+    END IF
   END SUBROUTINE i_berry_init
   !
   SUBROUTINE i_berry_fin()
