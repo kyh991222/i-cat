@@ -8,7 +8,6 @@ MODULE i_berry_vars
   REAL(DP)::E_fermi = 0
   REAL(DP), ALLOCATABLE::berry_kc(:, :) !< Omega_c(k)
   !... Anomalous Hall Conductivity
-  REAL(DP)::nk_inv
   REAL(DP), PRIVATE::E_min, E_max
   REAL(DP)::Emin_Ry, Emax_Ry
   INTEGER::E_cnt = 0
@@ -61,7 +60,6 @@ CONTAINS
     ! setup
     ALLOCATE (berry_kc(nkstot, 3))
     berry_kc = 0.0_DP
-    nk_inv = 1/nkstot
     ! convert eV to Ry
     eta = eta/RYTOEV
     E_fermi = E_fermi/RYTOEV
@@ -74,9 +72,11 @@ CONTAINS
   END SUBROUTINE i_berry_init
   !
   SUBROUTINE i_berry_fin()
-    USE constants, ONLY: BOHR_RADIUS_ANGS
+    USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
+                         ELECTRON_SI, H_PLANCK_SI, e2, tpi
     USE i_const, ONLY: m_inv
-    USE klist, ONLY: xk
+    USE klist, ONLY: xk, nkstot
+    USE cell_base, ONLY: omega
     USE e_wvfct, ONLY: nks
     INTEGER::iks, ie
     REAL(DP)::energy
@@ -93,7 +93,7 @@ CONTAINS
 2001 FORMAT(1X, E13.6, 6(1X, E13.6))
 
     !... Berry curvature
-    conversion_factor = (m_inv*BOHR_RADIUS_ANGS)**2
+    conversion_factor = (m_inv**2)*(BOHR_RADIUS_ANGS**2)
     berry_kc = berry_kc*conversion_factor
     OPEN (iuBerry, file=fnBerry)
     WRITE (iuBerry, 1999) "iks", "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
@@ -105,12 +105,14 @@ CONTAINS
 
     !... AHC
     IF (E_cnt /= 0) THEN
-      conversion_factor = 1
+      conversion_factor = -(m_inv**2)*(e2*ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e2/hbar) in SI
+                          /omega/BOHR_RADIUS_CM/nkstot !< (bohr**2)/(bohr**3) = 1/bohr
+      AHC = AHC*conversion_factor
       OPEN (iuAHC, file=fnAHC)
       WRITE (iuAHC, 1999) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"
       IF (E_cnt == 1) THEN
         energy = E_min
-        WRITE (iuAHC, 2001) energy, AHC_val
+        WRITE (iuAHC, 2001) energy, AHC(1, :)
       ELSE
         DO ie = 1, E_cnt
           AHC_val = AHC_val + AHC(ie, :)
