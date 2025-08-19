@@ -59,7 +59,7 @@ CONTAINS
     ! read file
     CALL read_file()
     ! setup
-    ALLOCATE (berry_kc(nks, 3))
+    ALLOCATE (berry_kc(nkstot, 3))
     berry_kc = 0.0_DP
     nk_inv = 1/nkstot
     ! convert eV to Ry
@@ -67,8 +67,9 @@ CONTAINS
     E_fermi = E_fermi/RYTOEV
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
-      Emin_Ry = E_min/RYTOEV
-      Emax_Ry = E_max/RYTOEV
+      Emin_Ry = E_min/RYTOEV - E_fermi
+      Emax_Ry = E_max/RYTOEV - E_fermi
+      ALLOCATE (AHC(E_cnt, 3))
     END IF
   END SUBROUTINE i_berry_init
   !
@@ -77,24 +78,48 @@ CONTAINS
     USE i_const, ONLY: m_inv
     USE klist, ONLY: xk
     USE e_wvfct, ONLY: nks
-    INTEGER::iks
+    INTEGER::iks, ie
+    REAL(DP)::energy
+    REAL(DP)::AHC_val(3) = 0.0_DP
     REAL(DP)::conversion_factor
     !
     INTEGER::iuBerry = 204
     CHARACTER(LEN=*), PARAMETER::fnBerry = 'berry.dat'
+    INTEGER::iuAHC = 205
+    CHARACTER(LEN=*), PARAMETER::fnAHC = 'ahc.dat'
     !
-1999 FORMAT("# iks", 6(',', A13))
-2000 FORMAT(1X, I4, 1X, 6(E13.6, 1X))
-    !
+1999 FORMAT("#", 7(A13, ","))
+2000 FORMAT(1X, I13, 6(1X, E13.6))
+2001 FORMAT(1X, E13.6, 6(1X, E13.6))
+
+    !... Berry curvature
     conversion_factor = (m_inv*BOHR_RADIUS_ANGS)**2
     berry_kc = berry_kc*conversion_factor
     OPEN (iuBerry, file=fnBerry)
-    WRITE (iuBerry, 1999) "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
+    WRITE (iuBerry, 1999) "iks", "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
     DO iks = 1, nks
       WRITE (iuBerry, 2000) iks, xk(1:3, iks), berry_kc(iks, 1:3)
     END DO
     CLOSE (iuBerry)
-    ! deallocate
     DEALLOCATE (berry_kc)
+
+    !... AHC
+    IF (E_cnt /= 0) THEN
+      conversion_factor = 1
+      OPEN (iuAHC, file=fnAHC)
+      WRITE (iuAHC, 1999) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"
+      IF (E_cnt == 1) THEN
+        energy = E_min
+        WRITE (iuAHC, 2001) energy, AHC_val
+      ELSE
+        DO ie = 1, E_cnt
+          AHC_val = AHC_val + AHC(ie, :)
+          energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
+          WRITE (iuAHC, 2001) energy, AHC_val
+        END DO
+      END IF
+      CLOSE (iuAHC)
+      DEALLOCATE (AHC)
+    END IF
   END SUBROUTINE i_berry_fin
 END MODULE i_berry_vars
