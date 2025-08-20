@@ -106,8 +106,8 @@ CONTAINS
 
     !... AHC
     IF (E_cnt /= 0) THEN
-      conversion_factor = -(m_inv**2)*(e2*ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e2/hbar) in SI
-                          /omega/BOHR_RADIUS_CM/nkstot !< (bohr**2)/(bohr**3) = 1/bohr
+      conversion_factor = -(e2*ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e2/hbar) in SI
+                          *(m_inv**2)/omega/BOHR_RADIUS_CM/nkstot !< (bohr**2)/(bohr**3) = 1/bohr
       AHC = AHC*conversion_factor
       OPEN (iuAHC, file=fnAHC)
       WRITE (iuAHC, 1999) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"

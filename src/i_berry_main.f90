@@ -44,7 +44,7 @@ PROGRAM i_berry
 #else
   CALL init_evc()
 #endif
-  !$OMP DO REDUCTION(+:AHC), SCHEDULE(dynamic)
+  !$OMP DO REDUCTION(+:AHC), SCHEDULE(static)
   DO iks = 1, nks
     npw = ngk(iks)
     !$OMP CRITICAL
@@ -101,7 +101,7 @@ CONTAINS
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     COMPLEX(DP), INTENT(IN)::p_mat_in(nbnd, nbnd, 3)
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
-    REAL(DP), INTENT(OUT) :: AOHC(3, E_cnt)
+    REAL(DP), INTENT(INOUT) :: AOHC(3, E_cnt)
     INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
     REAL(DP)::et_i, dE
