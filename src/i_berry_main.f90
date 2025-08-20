@@ -44,7 +44,7 @@ PROGRAM i_berry
 #else
   CALL init_evc()
 #endif
-  !$OMP DO REDUCTION(+:AHC,berry_kc), SCHEDULE(dynamic)
+  !$OMP DO REDUCTION(+:AHC), SCHEDULE(dynamic)
   DO iks = 1, nks
     npw = ngk(iks)
     !$OMP CRITICAL
@@ -54,7 +54,7 @@ PROGRAM i_berry
     !... charge current
     CALL i_ppsi(evc, p_psi, iks)
     CALL i_observ_pol(p_psi, p_mat)
-    CALL i_berry_calc(p_mat, p_mat, berry_kc, AHC, iks)
+    CALL i_berry_calc(p_mat, p_mat, berry_kc(:, iks), AHC, iks)
     !... spin current
     ! IF (lspin) THEN
     ! DO apol = 1, 3
@@ -100,8 +100,8 @@ CONTAINS
     USE klist, ONLY: nkstot
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     COMPLEX(DP), INTENT(IN)::p_mat_in(nbnd, nbnd, 3)
-    REAL(DP), INTENT(OUT) :: berryO_kc(nkstot, 3) !< Omega^O_c(k)
-    REAL(DP), INTENT(OUT) :: AOHC(E_cnt, 3)
+    REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
+    REAL(DP), INTENT(OUT) :: AOHC(3, E_cnt)
     INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
     REAL(DP)::et_i, dE
@@ -132,14 +132,12 @@ CONTAINS
       END DO
       !> calculate Omega_n(k) using kubo formula
       IF (et_i < E_fermi) THEN
-        DO kpol = 1, 3
-          berryO_kc(iks, kpol) = berryO_kc(iks, kpol) + DBLE(berryO_nkc(kpol))
-        END DO
+        berryO_kc(:) = berryO_kc(:) + berryO_nkc(:)
       END IF
       !> calculate AHC
       IF (E_cnt /= 0) THEN
         ie = E2ie(et_i)
-        IF (ie <= E_cnt) AOHC(ie, :) = AOHC(ie, :) + berryO_nkc
+        IF (ie <= E_cnt) AOHC(:, ie) = AOHC(:, ie) + berryO_nkc
       END IF
     END DO
   END SUBROUTINE i_berry_calc

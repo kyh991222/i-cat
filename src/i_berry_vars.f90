@@ -58,7 +58,7 @@ CONTAINS
     ! read file
     CALL read_file()
     ! setup
-    ALLOCATE (berry_kc(nkstot, 3))
+    ALLOCATE (berry_kc(3, nkstot))
     berry_kc = 0.0_DP
     ! convert eV to Ry
     eta = eta/RYTOEV
@@ -67,7 +67,8 @@ CONTAINS
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
       Emin_Ry = E_min/RYTOEV + E_fermi
       Emax_Ry = E_max/RYTOEV + E_fermi
-      ALLOCATE (AHC(E_cnt, 3))
+      ALLOCATE (AHC(3, E_cnt))
+      AHC = 0.0_DP
     END IF
   END SUBROUTINE i_berry_init
   !
@@ -98,7 +99,7 @@ CONTAINS
     OPEN (iuBerry, file=fnBerry)
     WRITE (iuBerry, 1999) "iks", "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
     DO iks = 1, nks
-      WRITE (iuBerry, 2000) iks, xk(1:3, iks), berry_kc(iks, 1:3)
+      WRITE (iuBerry, 2000) iks, xk(1:3, iks), berry_kc(1:3, iks)
     END DO
     CLOSE (iuBerry)
     DEALLOCATE (berry_kc)
@@ -112,12 +113,12 @@ CONTAINS
       WRITE (iuAHC, 1999) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"
       IF (E_cnt == 1) THEN
         energy = E_min
-        WRITE (iuAHC, 2001) energy, AHC(1, :)
+        WRITE (iuAHC, 2001) energy, AHC(1:3, 1)
       ELSE
         DO ie = 1, E_cnt
-          AHC_val = AHC_val + AHC(ie, :)
+          AHC_val = AHC_val + AHC(1:3, ie)
           energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
-          WRITE (iuAHC, 2001) energy, AHC_val
+          WRITE (iuAHC, 2001) energy, AHC(1:3, ie)
         END DO
       END IF
       CLOSE (iuAHC)
