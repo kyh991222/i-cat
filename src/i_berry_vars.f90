@@ -69,7 +69,7 @@ CONTAINS
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
       IF (temperature == 0.0_DP) THEN
-        degauss = 1.0D-12 !< small
+        degauss = 1.0D-12 !< small value
       END IF
       degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
       Emin_Ry = E_min/RYTOEV + E_fermi
@@ -88,6 +88,8 @@ CONTAINS
     USE e_wvfct, ONLY: nks
     INTEGER::iks, ie
     REAL(DP)::energy
+    REAL(DP)::BC_const, BC_conversion
+    REAL(DP)::AHC_const, AHC_conversion
     REAL(DP)::AHC_val(3) = 0.0_DP
     REAL(DP)::conversion_factor
     !
@@ -101,8 +103,9 @@ CONTAINS
 2001 FORMAT(1X, E13.6, 6(1X, E13.6))
 
     !... Berry curvature
-    conversion_factor = (m_inv**2)*(BOHR_RADIUS_ANGS**2)
-    berry_kc = berry_kc*conversion_factor
+    BC_const = (m_inv**2)
+    BC_conversion = (BOHR_RADIUS_ANGS**2)
+    berry_kc = berry_kc*BC_const*BC_conversion
     OPEN (iuBerry, file=fnBerry)
     WRITE (iuBerry, 1999) "iks", "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
     DO iks = 1, nks
@@ -113,9 +116,10 @@ CONTAINS
 
     !... AHC
     IF (E_cnt /= 0) THEN
-      conversion_factor = -(e2*ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e2/hbar) in SI
-                          *(m_inv**2)/omega/BOHR_RADIUS_CM/nkstot !< (bohr**2)/(bohr**3) = 1/bohr
-      AHC = AHC*conversion_factor
+      AHC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
+                  *(m_inv**2)/omega/nkstot
+      AHC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
+      AHC = AHC*AHC_const*AHC_conversion
       OPEN (iuAHC, file=fnAHC)
       WRITE (iuAHC, 1999) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"
       IF (E_cnt == 1) THEN
