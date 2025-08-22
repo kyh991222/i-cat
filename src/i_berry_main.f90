@@ -1,6 +1,7 @@
 PROGRAM i_berry
   USE kinds, ONLY: DP
   USE io_global, ONLY: ionode, stdout
+  USE klist, ONLY: nkstot
   USE e_wvfct, ONLY: init_evc, get_evc, &
                      nbnd, nks, npwx, npol, noncolin, &
                      npw, ngk, evc
@@ -11,7 +12,7 @@ PROGRAM i_berry
   USE buffers, ONLY: close_buffer
   USE i_omp, ONLY: i_read_mem_kb
   IMPLICIT NONE
-  INTEGER::iks, apol
+  INTEGER::cnt = 0, iks, apol
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
@@ -48,6 +49,9 @@ PROGRAM i_berry
   DO iks = 1, nks
     npw = ngk(iks)
     !$OMP CRITICAL
+    cnt = cnt + 1
+    IF (MOD(cnt, 1000) == 0 .AND. ionode) &
+      WRITE (stdout, '(5X, "k-points: ", I7, " / ", I7)') cnt, nkstot
     CALL get_evc(iks)
     !$OMP END CRITICAL
 
