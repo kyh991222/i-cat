@@ -99,7 +99,7 @@ CONTAINS
   SUBROUTINE i_berry_calc(j_nma, p_mat_in, berryO_kc, AOHC, iks)
     USE i_const, ONLY: zi
     USE i_berry_vars, ONLY: eps, eta, E_fermi, &
-                            Emin_Ry, Emax_Ry
+                            degauss, Emin_Ry, Emax_Ry
     USE wvfct, ONLY: et
     USE klist, ONLY: nkstot
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
@@ -107,8 +107,9 @@ CONTAINS
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
     REAL(DP), INTENT(INOUT) :: AOHC(3, E_cnt)
     INTEGER, INTENT(IN)::iks
+    REAL(DP), EXTERNAL::wgauss
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
-    REAL(DP)::et_i, dE
+    REAL(DP)::et_i, dE, wg
     COMPLEX(DP)::M_val !< tmp value
     COMPLEX(DP)::QG_val !< Quantum Geometric
     REAL(DP)::berryO_nkc(3) !< Omega_nc (k)
@@ -139,10 +140,29 @@ CONTAINS
         berryO_kc(:) = berryO_kc(:) + berryO_nkc(:)
       END IF
       !> calculate AHC
-      IF (E_cnt /= 0) THEN
-        ie = E2ie(et_i)
-        IF (ie <= E_cnt) AOHC(:, ie) = AOHC(:, ie) + berryO_nkc
-      END IF
+      ! method 1
+      DO ie = 1, E_cnt
+        dE = Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1) - et_i
+        wg = wgauss(dE*degauss, -99)
+        AOHC(:, ie) = AOHC(:, ie) + berryO_nkc*wg
+      END DO
+      ! ! method 2
+      ! IF (E_cnt /= 0) THEN
+      !   ie = E2ie(et_i)
+      !   IF (ie <= E_cnt) AOHC(:, ie) = AOHC(:, ie) + berryO_nkc
+      ! END IF
+      ! ! method 3
+      ! IF (E_cnt /= 0) THEN
+      !   IF (et_i <= Emax_Ry) THEN
+      !     ie = E2ie(et_i)
+      !     WRITE (*, *) et_i, ie, Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1)
+      !   END IF
+      !   DO ie = 1, E_cnt
+      !     IF (et_i <= Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1)) THEN
+      !       AOHC(:, ie) = AOHC(:, ie) + berryO_nkc
+      !     END IF
+      !   END DO
+      ! END IF
     END DO
   END SUBROUTINE i_berry_calc
   FUNCTION E2ie(energy) RESULT(ie)

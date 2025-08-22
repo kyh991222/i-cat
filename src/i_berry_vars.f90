@@ -8,6 +8,8 @@ MODULE i_berry_vars
   REAL(DP)::E_fermi = 0
   REAL(DP), ALLOCATABLE::berry_kc(:, :) !< Omega_c(k)
   !... Anomalous Hall Conductivity
+  REAL(DP), PRIVATE::temperature = 0.0_DP !< temperature in K
+  REAL(DP)::degauss !< Fermi-Dirac distribution factor
   REAL(DP), PRIVATE::E_min, E_max
   REAL(DP)::Emin_Ry, Emax_Ry
   INTEGER::E_cnt = 0
@@ -20,7 +22,7 @@ MODULE i_berry_vars
   LOGICAL::lSLI = .FALSE.
 CONTAINS
   SUBROUTINE i_berry_init()
-    USE constants, ONLY: RYTOEV
+    USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
     USE io_files, ONLY: prefix_ => prefix, tmp_dir
@@ -34,7 +36,7 @@ CONTAINS
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
-      E_min, E_max, E_cnt, & !< AHC
+      temperature, E_min, E_max, E_cnt, & !< AHC
       lspin, lorb, lSLI !< etc.
     ! read
     CALL e_open_stdin()
@@ -46,6 +48,7 @@ CONTAINS
     CALL mp_bcast(outdir, ionode_id, intra_image_comm)
     CALL mp_bcast(eta, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
+    CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     CALL mp_bcast(E_min, ionode_id, intra_image_comm)
     CALL mp_bcast(E_max, ionode_id, intra_image_comm)
     CALL mp_bcast(E_cnt, ionode_id, intra_image_comm)
@@ -65,6 +68,10 @@ CONTAINS
     E_fermi = E_fermi/RYTOEV
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
+      IF (temperature == 0.0_DP) THEN
+        degauss = 1.0D-12 !< small
+      END IF
+      degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
       Emin_Ry = E_min/RYTOEV + E_fermi
       Emax_Ry = E_max/RYTOEV + E_fermi
       ALLOCATE (AHC(3, E_cnt))
