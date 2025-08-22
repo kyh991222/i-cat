@@ -25,10 +25,14 @@ build: depend
 	@$(call color_echo, Building src...)
 	@$(call build)
 
+test: depend
+	@$(call color_echo, Building i_print_qe.x...)
+	@$(call build)
+
 install:
 	@$(call color_echo, Installing icat...)
-	- ( mkdir -p ./bin; cd ./bin; ln -fs ../build/*.x )
-	- ( cd $(TOPDIR)/bin; ln -fs ../icat/bin/*.x )
+	- ( mkdir -p ./bin; cd ./bin;pwd; for exe in `find ../build -name "*.x"`;do ln -fs $$exe; done )
+	- ( cd $(TOPDIR)/bin; for exe in `find ../icat/bin -name "*.x"`;do ln -fs $$exe; done)
 
 clean:
 	- ( /bin/rm $(shell find -name "*.i90"))
