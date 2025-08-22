@@ -48,8 +48,8 @@ SUBROUTINE i_ppsi(psi_, p_psi, iks)
       kg_val = (k_val + g(ipol, igk_k(ipw, iks)))*tpiba
       DO ibnd = 1, nbnd
         p_psi(ipw, ibnd, ipol) = kg_val*psi_(ipw, ibnd)
+        IF (noncolin) p_psi(ipw + npwx, ibnd, ipol) = kg_val*psi_(ipw + npwx, ibnd)
       END DO
-      IF (noncolin) p_psi(ipw + npwx, ibnd, ipol) = kg_val*psi_(ipw + npwx, ibnd)
     END DO
   END DO
 END SUBROUTINE i_ppsi
