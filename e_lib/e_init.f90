@@ -7,6 +7,8 @@ SUBROUTINE e_init()
   CALL e_summary()
   CALL memory_report()
   CALL print_ks_energies()
+  CALL stop_clock('init')
+  CALL start_clock('calculation')
 CONTAINS
   SUBROUTINE e_summary()
     USE io_files, ONLY: stdout

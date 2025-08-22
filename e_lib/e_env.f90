@@ -6,5 +6,6 @@ SUBROUTINE e_env(code)
   CHARACTER(LEN=*), INTENT(IN) :: code
   CALL mp_startup()
   CALL environment_start(code)
+  CALL start_clock('init')
   IF (TRIM(outdir) == ' ') outdir = './'
 END SUBROUTINE e_env
