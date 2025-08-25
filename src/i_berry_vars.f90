@@ -127,7 +127,7 @@ CONTAINS
     INTEGER::iks, ie
     REAL(DP)::energy
     REAL(DP)::BC_const, BC_conversion
-    REAL(DP)::AHC_const, AHC_conversion
+    REAL(DP)::HC_const, HC_conversion
     REAL(DP)::AHC_val(3) = 0.0_DP
     REAL(DP)::conversion_factor
     !
@@ -140,38 +140,49 @@ CONTAINS
 2000 FORMAT(1X, I13, 6(1X, E13.6))
 2001 FORMAT(1X, E13.6, 6(1X, E13.6))
 
-    !... Berry curvature
-    BC_const = (m_inv**2)
-    BC_conversion = (BOHR_RADIUS_ANGS**2)
-    berry_kc = berry_kc*BC_const*BC_conversion
-    OPEN (iuBerry, file=fnBerry)
-    WRITE (iuBerry, 1999) "iks", "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
-    DO iks = 1, nks
-      WRITE (iuBerry, 2000) iks, xk(1:3, iks), berry_kc(1:3, iks)
-    END DO
-    CLOSE (iuBerry)
-    DEALLOCATE (berry_kc)
-
-    !... AHC
-    IF (E_cnt /= 0) THEN
-      AHC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
-                  *(m_inv**2)/omega/nkstot
-      AHC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
-      AHC = AHC*AHC_const*AHC_conversion
-      OPEN (iuAHC, file=fnAHC)
-      WRITE (iuAHC, 1999) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"
-      IF (E_cnt == 1) THEN
-        energy = E_min
-        WRITE (iuAHC, 2001) energy, AHC(1:3, 1)
-      ELSE
-        DO ie = 1, E_cnt
-          AHC_val = AHC_val + AHC(1:3, ie)
-          energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
-          WRITE (iuAHC, 2001) energy, AHC(1:3, ie)
-        END DO
+    !... Ordinary
+    IF (lberry) THEN
+      BC_const = (m_inv**2)
+      BC_conversion = (BOHR_RADIUS_ANGS**2)
+      berry_kc = berry_kc*BC_const*BC_conversion
+      OPEN (iuBerry, file=fnBerry)
+      WRITE (iuBerry, 1999) "iks", "kx", "ky", "kz", "Omega_x", "Omega_y", "Omega_z"
+      DO iks = 1, nks
+        WRITE (iuBerry, 2000) iks, xk(1:3, iks), berry_kc(1:3, iks)
+      END DO
+      CLOSE (iuBerry)
+      DEALLOCATE (berry_kc)
+      !... AHC
+      IF (E_cnt /= 0) THEN
+        HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
+                   *(m_inv**2)/omega/nkstot
+        HC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
+        AHC = AHC*HC_const*HC_conversion
+        OPEN (iuAHC, file=fnAHC)
+        WRITE (iuAHC, 1999) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"
+        IF (E_cnt == 1) THEN
+          energy = E_min
+          WRITE (iuAHC, 2001) energy, AHC(1:3, 1)
+        ELSE
+          DO ie = 1, E_cnt
+            AHC_val = AHC_val + AHC(1:3, ie)
+            energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
+            WRITE (iuAHC, 2001) energy, AHC(1:3, ie)
+          END DO
+        END IF
+        CLOSE (iuAHC)
       END IF
-      CLOSE (iuAHC)
       DEALLOCATE (AHC)
     END IF
+
+    !... Spin
+    IF (lspin) THEN
+
+    END IF
+
+    !... Orbital
+    ! TODO
+    !... relativistic SLI
+    ! TODO
   END SUBROUTINE i_berry_fin
 END MODULE i_berry_vars
