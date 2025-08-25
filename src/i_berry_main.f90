@@ -94,7 +94,8 @@ PROGRAM i_berry
   ! TODO
   !$OMP END DO
   DEALLOCATE (evc, p_psi, p_mat)
-  DEALLOCATE (A_psi, BC_psi, BC_mat, Anti_mat)
+  IF (lspin .OR. lorb .OR. lSLI) &
+    DEALLOCATE (A_psi, BC_psi, BC_mat, Anti_mat)
   !$OMP END PARALLEL
 
   !> end
