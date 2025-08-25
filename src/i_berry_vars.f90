@@ -1,11 +1,12 @@
 MODULE i_berry_vars
   USE kinds, ONLY: DP
+  USE i_const, ONLY: inf_real
   IMPLICIT NONE
   PUBLIC
   REAL(DP)::eps = 1.0D-4
   REAL(DP)::eta = 1.0D-12
   !... Berry curvature
-  REAL(DP)::E_fermi = 0
+  REAL(DP)::E_fermi = inf_real
   !... Anomalous Hall Conductivity
   REAL(DP), PRIVATE::temperature = 0.0_DP !< temperature in K
   REAL(DP)::degauss !< Fermi-Dirac distribution factor
@@ -34,7 +35,7 @@ CONTAINS
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
     USE io_files, ONLY: prefix_ => prefix, tmp_dir
-    USE io_global, ONLY: ionode, ionode_id, qestdin
+    USE io_global, ONLY: ionode, ionode_id, qestdin, stdout
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
     USE klist, ONLY: nkstot
@@ -73,7 +74,14 @@ CONTAINS
     CALL read_file()
     ! convert eV to Ry
     eta = eta/RYTOEV
-    E_fermi = E_fermi/RYTOEV
+    IF (E_fermi == inf_real) THEN
+      WRITE (stdout, '(5X, A)') "Fermi Energy not given."
+      CALL e_Ef(E_fermi)
+    ELSE
+      E_fermi = E_fermi/RYTOEV
+    END IF
+    WRITE (stdout, '(5X, A, F10.4)') "Fermi Energy (eV):", E_fermi*RYTOEV
+    ! allocation
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
       IF (temperature == 0.0_DP) THEN

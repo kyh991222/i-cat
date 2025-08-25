@@ -1,5 +1,7 @@
 PROGRAM i_berry
   USE kinds, ONLY: DP
+  USE constants, ONLY: RYTOEV
+  USE i_omp, ONLY: i_read_mem_kb
   USE io_global, ONLY: ionode, stdout
   USE klist, ONLY: nkstot
   USE e_wvfct, ONLY: init_evc, get_evc, &
@@ -10,10 +12,7 @@ PROGRAM i_berry
                           lspin, berryS_kc, SHC, &
                           lorb, berryL_kc, LHC, &
                           lSLI, berryR_kc, RHC
-  USE constants, ONLY: RYTOEV
-  USE ener, ONLY: ef
-  USE buffers, ONLY: close_buffer
-  USE i_omp, ONLY: i_read_mem_kb
+  USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
   INTEGER::cnt = 0, iks, apol
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
@@ -32,14 +31,16 @@ PROGRAM i_berry
   CALL e_init()
 
   !> calc
-  !$OMP PARALLEL PRIVATE(iks, p_psi, p_mat)
+  !$OMP PARALLEL PRIVATE(iks, p_psi, p_mat, A_psi, BC_psi, BC_mat, Anti_mat)
   ALLOCATE (evc(npwx*npol, nbnd))
   ALLOCATE (p_psi(npwx*npol, nbnd, 3))
-  ALLOCATE (p_mat(nbnd, nbnd, 3))
-  ALLOCATE (A_psi(npwx*npol, nbnd))
-  ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
-  ALLOCATE (BC_mat(nbnd, nbnd, 3))
-  ALLOCATE (Anti_mat(nbnd, nbnd, 3))
+  IF (lberry) ALLOCATE (p_mat(nbnd, nbnd, 3))
+  IF (lspin .OR. lorb .OR. lSLI) THEN
+    ALLOCATE (A_psi(npwx*npol, nbnd))
+    ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
+    ALLOCATE (BC_mat(nbnd, nbnd, 3))
+    ALLOCATE (Anti_mat(nbnd, nbnd, 3))
+  END IF
 #ifdef __OPENMP
   !$OMP MASTER
   IF (ionode) THEN
@@ -69,6 +70,7 @@ PROGRAM i_berry
     !... Spin
     IF (lspin) THEN
       DO apol = 1, 3
+        IF (lsda .AND. apol /= 3) CYCLE
         ! <u_nk| pS |u_mk>
         CALL i_spsi(evc, A_psi, apol, iks)
         CALL i_ppsi(A_psi, BC_psi, iks)
@@ -92,6 +94,7 @@ PROGRAM i_berry
   ! TODO
   !$OMP END DO
   DEALLOCATE (evc, p_psi, p_mat)
+  DEALLOCATE (A_psi, BC_psi, BC_mat, Anti_mat)
   !$OMP END PARALLEL
 
   !> end
