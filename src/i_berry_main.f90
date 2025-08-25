@@ -31,12 +31,13 @@ PROGRAM i_berry
   CALL i_berry_init()
   CALL e_init()
   CALL i_berry_setup()
+  FLUSH (stdout)
 
   !> calc
   !$OMP PARALLEL PRIVATE(iks, p_psi, p_mat, A_psi, BC_psi, BC_mat, Anti_mat)
   ALLOCATE (evc(npwx*npol, nbnd))
   ALLOCATE (p_psi(npwx*npol, nbnd, 3))
-  IF (lberry) ALLOCATE (p_mat(nbnd, nbnd, 3))
+  ALLOCATE (p_mat(nbnd, nbnd, 3))
   IF (lspin .OR. lorb .OR. lSLI) THEN
     ALLOCATE (A_psi(npwx*npol, nbnd))
     ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
@@ -65,8 +66,8 @@ PROGRAM i_berry
 
     !... Ordinary
     CALL i_ppsi(evc, p_psi, iks)
+    CALL i_observ_pol(p_psi, p_mat)
     IF (lberry) THEN
-      CALL i_observ_pol(p_psi, p_mat)
       CALL i_berry_calc(p_mat, p_mat, berry_kc(:, iks), AHC, iks)
     END IF
     !... Spin
