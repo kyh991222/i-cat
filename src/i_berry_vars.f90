@@ -45,7 +45,7 @@ CONTAINS
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
-      lspin, lorb, lSLI !< etc.
+      lberry, lspin, lorb, lSLI !< etc.
     ! read
     CALL e_open_stdin()
     IF (ionode) READ (qestdin, icat_berry, IOSTAT=ios)
