@@ -5,8 +5,11 @@ PROGRAM i_berry
   USE e_wvfct, ONLY: init_evc, get_evc, &
                      nbnd, nks, npwx, npol, noncolin, &
                      npw, ngk, evc
-  USE i_berry_vars, ONLY: i_berry_init, i_berry_fin, berry_kc, &
-                          E_cnt, AHC
+  USE i_berry_vars, ONLY: i_berry_init, i_berry_fin, E_cnt, &
+                          lberry, berry_kc, AHC, &
+                          lspin, berryS_kc, SHC, &
+                          lorb, berryL_kc, LHC, &
+                          lSLI, berryR_kc, RHC
   USE constants, ONLY: RYTOEV
   USE ener, ONLY: ef
   USE buffers, ONLY: close_buffer
@@ -18,6 +21,7 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::BC_mat(:, :, :) !< (n,m,b) <nk|BC|mk> (BC=Ap_b or p_bA)
+  COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
 #ifdef __OPENMP
   INTEGER, EXTERNAL::omp_get_num_threads
 #endif
@@ -45,7 +49,7 @@ PROGRAM i_berry
 #else
   CALL init_evc()
 #endif
-  !$OMP DO REDUCTION(+:AHC), SCHEDULE(static)
+  !$OMP DO REDUCTION(+:AHC, SHC, LHC, RHC), SCHEDULE(static)
   DO iks = 1, nks
     npw = ngk(iks)
     !$OMP CRITICAL
@@ -55,24 +59,36 @@ PROGRAM i_berry
     CALL get_evc(iks)
     !$OMP END CRITICAL
 
-    !... charge current
+    !... Ordinary
     CALL i_ppsi(evc, p_psi, iks)
-    CALL i_observ_pol(p_psi, p_mat)
-    CALL i_berry_calc(p_mat, p_mat, berry_kc(:, iks), AHC, iks)
-    !... spin current
-    ! IF (lspin) THEN
-    ! DO apol = 1, 3
-    !   ! <u_nk| pS |u_mk>
-    !   CALL i_spsi(psi_, A_psi, apol)
-    !   CALL i_ppsi(A_psi, BC_psi, iks)
-    !   CALL i_observ_pol(BC_psi, BC_mat)
+    IF (lberry) THEN
+      CALL i_observ_pol(p_psi, p_mat)
+      CALL i_berry_calc(p_mat, p_mat, berry_kc(:, iks), AHC, iks)
+    END IF
+    !... Spin
+    IF (lspin) THEN
+      DO apol = 1, 3
+        ! <u_nk| pS |u_mk>
+        CALL i_spsi(evc, A_psi, apol, iks)
+        CALL i_ppsi(A_psi, BC_psi, iks)
+        CALL i_observ_pol(BC_psi, BC_mat)
+        Anti_mat = BC_mat
 
-    !   ! <u_nk| Sp |u_mk>
-    !   CALL i_spsi(p_psi, BC_psi, apol)
-    !   CALL i_observ_pol(BC_psi, BC_mat)
-    ! END DO
-    ! END IF
+        ! <u_nk| Sp |u_mk>
+        CALL i_spsi(p_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
+        CALL i_spsi(p_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
+        CALL i_spsi(p_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
+        CALL i_observ_pol(BC_psi, BC_mat)
+        Anti_mat = Anti_mat + BC_mat
+
+        CALL i_berry_calc(Anti_mat, p_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
+      END DO
+    END IF
   END DO
+  !... Orbital
+  ! TODO
+  !... Relativistic SLI
+  ! TODO
   !$OMP END DO
   DEALLOCATE (evc, p_psi, p_mat)
   !$OMP END PARALLEL

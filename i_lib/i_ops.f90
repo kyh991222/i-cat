@@ -56,20 +56,25 @@ END SUBROUTINE i_ppsi
 
 !> s_psi = (sigma) psi_
 !> Apply pauli matrices
-SUBROUTINE i_spsi(psi_, s_psi, apol)
+SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
   USE kinds, ONLY: DP
   USE i_const, ONLY: zi
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
+  USE lsda_mod, ONLY: isk
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
   COMPLEX(DP), INTENT(OUT)::s_psi(npwx*npol, nbnd)
   INTEGER, INTENT(IN)::apol
+  INTEGER, INTENT(IN)::iks
   !
   SELECT CASE (apol)
   CASE (1) !> sigma_x
     IF (noncolin) THEN
       s_psi(1:npwx, :) = psi_(npwx + 1:2*npwx, :)
       s_psi(npwx + 1:2*npwx, :) = psi_(1:npwx, :)
+    ELSE IF (lsda) THEN
+      IF (isk(iks) == 2) &
+        s_psi(1:npwx, :) = psi_(1:npwx, :)
     ELSE
       CALL errore("i_spsi", "spinless calculation (nspin=1) is given", 1)
     END IF
@@ -77,6 +82,8 @@ SUBROUTINE i_spsi(psi_, s_psi, apol)
     IF (noncolin) THEN
       s_psi(1:npwx, :) = zi*psi_(npwx + 1:2*npwx, :)
       s_psi(npwx + 1:2*npwx, :) = -zi*psi_(1:npwx, :)
+    ELSE IF (lsda) THEN
+      ! nothing
     ELSE
       CALL errore("i_spsi", "spinless calculation (nspin=1) is given", 1)
     END IF
@@ -84,6 +91,8 @@ SUBROUTINE i_spsi(psi_, s_psi, apol)
     IF (noncolin) THEN
       s_psi(1:npwx, :) = psi_(1:npwx, :)
       s_psi(npwx + 1:2*npwx, :) = -psi_(npwx + 1:2*npwx, :)
+    ELSE IF (lsda) THEN
+      ! nothing
     ELSE
       CALL errore("i_spsi", "spinless calculation (nspin=1) is given", 1)
     END IF

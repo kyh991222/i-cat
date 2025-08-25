@@ -6,20 +6,28 @@ MODULE i_berry_vars
   REAL(DP)::eta = 1.0D-12
   !... Berry curvature
   REAL(DP)::E_fermi = 0
-  REAL(DP), ALLOCATABLE::berry_kc(:, :) !< Omega_c(k)
   !... Anomalous Hall Conductivity
   REAL(DP), PRIVATE::temperature = 0.0_DP !< temperature in K
   REAL(DP)::degauss !< Fermi-Dirac distribution factor
   REAL(DP), PRIVATE::E_min, E_max
   REAL(DP)::Emin_Ry, Emax_Ry
   INTEGER::E_cnt = 0
-  REAL(DP), ALLOCATABLE::AHC(:, :) !< sigma_c(E)
+  !... ordinaty
+  LOGICAL::lberry = .FALSE.
+  REAL(DP), ALLOCATABLE::berry_kc(:, :) !< (c,k) Omega_c(k)
+  REAL(DP), ALLOCATABLE::AHC(:, :) !< (c,E) sigma_c(E)
   !... spin
   LOGICAL::lspin = .FALSE.
+  REAL(DP), ALLOCATABLE::berryS_kc(:, :, :) !< (alpha,c,k) Omega_c^S,alpha(k)
+  REAL(DP), ALLOCATABLE::SHC(:, :, :) !< (alpha,c,E) sigma_c^S,alpha(E)
   !... orbital
   LOGICAL::lorb = .FALSE.
+  REAL(DP), ALLOCATABLE::berryL_kc(:, :, :) !< (alpha,c,k) Omega_c^L,alpha(k)
+  REAL(DP), ALLOCATABLE::LHC(:, :, :) !< (alpha,c,E) sigma_c^L,alpha(E)
   !... relativistic SLI
   LOGICAL::lSLI = .FALSE.
+  REAL(DP), ALLOCATABLE::berryR_kc(:, :, :) !< (alpha,c,k) Omega_c^Lambda,alpha(k)
+  REAL(DP), ALLOCATABLE::RHC(:, :, :) !< (alpha,c,E) sigma_c^Lambda,alpha(E)
 CONTAINS
   SUBROUTINE i_berry_init()
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
@@ -52,17 +60,17 @@ CONTAINS
     CALL mp_bcast(E_min, ionode_id, intra_image_comm)
     CALL mp_bcast(E_max, ionode_id, intra_image_comm)
     CALL mp_bcast(E_cnt, ionode_id, intra_image_comm)
+    CALL mp_bcast(lberry, ionode_id, intra_image_comm)
     CALL mp_bcast(lspin, ionode_id, intra_image_comm)
     CALL mp_bcast(lorb, ionode_id, intra_image_comm)
     CALL mp_bcast(lSLI, ionode_id, intra_image_comm)
-    !
+    CALL errore('i_berry_init', &
+                'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
+                .NOT. (lberry .OR. lspin .OR. lorb .OR. lSLI))
+    ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
-    ! read file
     CALL read_file()
-    ! setup
-    ALLOCATE (berry_kc(3, nkstot))
-    berry_kc = 0.0_DP
     ! convert eV to Ry
     eta = eta/RYTOEV
     E_fermi = E_fermi/RYTOEV
@@ -74,8 +82,30 @@ CONTAINS
       degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
       Emin_Ry = E_min/RYTOEV + E_fermi
       Emax_Ry = E_max/RYTOEV + E_fermi
+    END IF
+    IF (lberry) THEN
+      ALLOCATE (berry_kc(3, nkstot))
+      berry_kc = 0.0_DP
       ALLOCATE (AHC(3, E_cnt))
       AHC = 0.0_DP
+    END IF
+    IF (lspin) THEN
+      ALLOCATE (berryS_kc(3, 3, nkstot))
+      berryS_kc = 0.0_DP
+      ALLOCATE (SHC(3, 3, E_cnt))
+      SHC = 0.0_DP
+    END IF
+    IF (lorb) THEN
+      ALLOCATE (berryL_kc(3, 3, nkstot))
+      berryL_kc = 0.0_DP
+      ALLOCATE (LHC(3, 3, E_cnt))
+      LHC = 0.0_DP
+    END IF
+    IF (lSLI) THEN
+      ALLOCATE (berryR_kc(3, 3, nkstot))
+      berryR_kc = 0.0_DP
+      ALLOCATE (RHC(3, 3, E_cnt))
+      RHC = 0.0_DP
     END IF
   END SUBROUTINE i_berry_init
   !
