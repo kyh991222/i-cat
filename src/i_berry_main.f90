@@ -36,9 +36,10 @@ PROGRAM i_berry
   ALLOCATE (evc(npwx*npol, nbnd))
   ALLOCATE (p_psi(npwx*npol, nbnd, 3))
   ALLOCATE (p_mat(nbnd, nbnd, 3))
-  ! ALLOCATE (A_psi(npwx*npol, nbnd))
-  ! ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
-  ! ALLOCATE (BC_mat(nbnd, nbnd, 3))
+  ALLOCATE (A_psi(npwx*npol, nbnd))
+  ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
+  ALLOCATE (BC_mat(nbnd, nbnd, 3))
+  ALLOCATE (Anti_mat(nbnd, nbnd, 3))
 #ifdef __OPENMP
   !$OMP MASTER
   IF (ionode) THEN
@@ -94,7 +95,7 @@ PROGRAM i_berry
   !$OMP END PARALLEL
 
   !> end
-  ! CALL i_read_mem_kb()
+  CALL i_read_mem_kb()
   CALL i_berry_fin()
   CALL e_fin("i_berry")
   STOP
@@ -156,29 +157,11 @@ CONTAINS
         berryO_kc(:) = berryO_kc(:) + berryO_nkc(:)
       END IF
       !> calculate AHC
-      ! method 1
       DO ie = 1, E_cnt
         dE = Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1) - et_i
         wg = wgauss(dE*degauss, -99)
         AOHC(:, ie) = AOHC(:, ie) + berryO_nkc*wg
       END DO
-      ! ! method 2
-      ! IF (E_cnt /= 0) THEN
-      !   ie = E2ie(et_i)
-      !   IF (ie <= E_cnt) AOHC(:, ie) = AOHC(:, ie) + berryO_nkc
-      ! END IF
-      ! ! method 3
-      ! IF (E_cnt /= 0) THEN
-      !   IF (et_i <= Emax_Ry) THEN
-      !     ie = E2ie(et_i)
-      !     WRITE (*, *) et_i, ie, Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1)
-      !   END IF
-      !   DO ie = 1, E_cnt
-      !     IF (et_i <= Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1)) THEN
-      !       AOHC(:, ie) = AOHC(:, ie) + berryO_nkc
-      !     END IF
-      !   END DO
-      ! END IF
     END DO
   END SUBROUTINE i_berry_calc
   FUNCTION E2ie(energy) RESULT(ie)
