@@ -12,5 +12,5 @@ SUBROUTINE i_write_klist(iounit, fname)
   END DO
   CLOSE (iounit)
 1998 FORMAT("#", 4(A13, ","))
-1999 FORMAT(1X, 4(I13))
+1999 FORMAT(1X, I13, 6(1X, F13.8))
 END SUBROUTINE i_write_klist
