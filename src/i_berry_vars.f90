@@ -124,8 +124,7 @@ CONTAINS
     USE klist, ONLY: xk, nkstot
     USE cell_base, ONLY: omega
     USE e_wvfct, ONLY: nks
-    INTEGER::iks, ie
-    REAL(DP)::energy
+    USE noncollin_module, ONLY: noncolin
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion
     REAL(DP)::conversion_factor
@@ -154,15 +153,19 @@ CONTAINS
       BC_const = 1
       BC_conversion = 1
       berryS_kc = berryS_kc*BC_const*BC_conversion
-      CALL i_write_Berry('Sx_', berryS_kc(1, :, :))
-      CALL i_write_Berry('Sy_', berryS_kc(2, :, :))
+      IF (noncolin) THEN
+        CALL i_write_Berry('Sx_', berryS_kc(1, :, :))
+        CALL i_write_Berry('Sy_', berryS_kc(2, :, :))
+      END IF
       CALL i_write_Berry('Sz_', berryS_kc(3, :, :))
       IF (E_cnt /= 0) THEN
         HC_const = 1
         HC_conversion = 1
         SHC = SHC*HC_const*HC_conversion
-        CALL i_write_HC('Sx_', SHC(1, :, :))
-        CALL i_write_HC('Sy_', SHC(2, :, :))
+        IF (noncolin) THEN
+          CALL i_write_HC('Sx_', SHC(1, :, :))
+          CALL i_write_HC('Sy_', SHC(2, :, :))
+        END IF
         CALL i_write_HC('Sz_', SHC(3, :, :))
       END IF
       DEALLOCATE (berryS_kc)
