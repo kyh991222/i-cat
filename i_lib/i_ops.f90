@@ -91,8 +91,11 @@ SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
       s_psi(1:npwx, :) = psi_(1:npwx, :)
       s_psi(npwx + 1:2*npwx, :) = -psi_(npwx + 1:2*npwx, :)
     ELSE IF (lsda) THEN
-      IF (isk(iks) == 2) &
+      IF (isk(iks) == 1) THEN
         s_psi(1:npwx, :) = psi_(1:npwx, :)
+      ELSE IF (isk(iks) == 2) THEN
+        s_psi(1:npwx, :) = -psi_(1:npwx, :)
+      END IF
     ELSE
       CALL errore("i_spsi", "spinless calculation (nspin=1) is given", 1)
     END IF
