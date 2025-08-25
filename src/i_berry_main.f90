@@ -7,7 +7,8 @@ PROGRAM i_berry
   USE e_wvfct, ONLY: init_evc, get_evc, &
                      nbnd, nks, npwx, npol, noncolin, &
                      npw, ngk, evc
-  USE i_berry_vars, ONLY: i_berry_init, i_berry_fin, E_cnt, &
+  USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
+                          i_berry_fin, E_cnt, &
                           lberry, berry_kc, AHC, &
                           lspin, berryS_kc, SHC, &
                           lorb, berryL_kc, LHC, &
@@ -29,6 +30,7 @@ PROGRAM i_berry
   CALL e_env("i_berry")
   CALL i_berry_init()
   CALL e_init()
+  CALL i_berry_setup()
 
   !> calc
   !$OMP PARALLEL PRIVATE(iks, p_psi, p_mat, A_psi, BC_psi, BC_mat, Anti_mat)

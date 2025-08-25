@@ -31,16 +31,12 @@ MODULE i_berry_vars
   REAL(DP), ALLOCATABLE::RHC(:, :, :) !< (alpha,c,E) sigma_c^Lambda,alpha(E)
 CONTAINS
   SUBROUTINE i_berry_init()
-    USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
     USE io_files, ONLY: prefix_ => prefix, tmp_dir
-    USE io_global, ONLY: ionode, ionode_id, qestdin, stdout
+    USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
-    USE klist, ONLY: nkstot
-    USE ener, ONLY: ef
-    USE e_wvfct, ONLY: nks
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
@@ -65,17 +61,25 @@ CONTAINS
     CALL mp_bcast(lspin, ionode_id, intra_image_comm)
     CALL mp_bcast(lorb, ionode_id, intra_image_comm)
     CALL mp_bcast(lSLI, ionode_id, intra_image_comm)
-    CALL errore('i_berry_init', &
-                'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
-                .NOT. (lberry .OR. lspin .OR. lorb .OR. lSLI))
+    IF (.NOT. (lberry .OR. lspin .OR. lorb .OR. lSLI)) &
+      CALL errore('i_berry_init', &
+                  'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
+                  1)
     ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
     CALL read_file()
+  END SUBROUTINE i_berry_init
+  !
+  SUBROUTINE i_berry_setup()
+    USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
+    USE io_global, ONLY: stdout
+    USE klist, ONLY: nkstot
     ! convert eV to Ry
     eta = eta/RYTOEV
     IF (E_fermi == inf_real) THEN
-      WRITE (stdout, '(5X, A)') "Fermi Energy not given."
+      WRITE (stdout, '(5X, A)') "Fermi Energy not given from input."
+      WRITE (stdout, '(5X, A)') "Use PW output for Fermi Energy."
       CALL e_Ef(E_fermi)
     ELSE
       E_fermi = E_fermi/RYTOEV
@@ -115,7 +119,7 @@ CONTAINS
       ALLOCATE (RHC(3, 3, E_cnt))
       RHC = 0.0_DP
     END IF
-  END SUBROUTINE i_berry_init
+  END SUBROUTINE
   !
   SUBROUTINE i_berry_fin()
     USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &

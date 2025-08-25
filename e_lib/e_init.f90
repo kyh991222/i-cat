@@ -1,5 +1,6 @@
 SUBROUTINE e_init()
   USE check_stop, ONLY: check_stop_init
+  USE io_global, ONLY: stdout
   IMPLICIT NONE
   CALL check_stop_init()
   CALL setup()
@@ -7,6 +8,10 @@ SUBROUTINE e_init()
   CALL e_summary()
   CALL memory_report()
   CALL print_ks_energies()
+  WRITE (stdout, *)
+  WRITE (stdout, '(5X,"==================================================")')
+  WRITE (stdout, '(5X,"                    ICAT output                   ")')
+  WRITE (stdout, '(5X,"==================================================")')
   CALL stop_clock('init')
   CALL start_clock('calculation')
 CONTAINS
