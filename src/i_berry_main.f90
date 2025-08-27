@@ -85,7 +85,7 @@ PROGRAM i_berry
         CALL i_spsi(p_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
         CALL i_spsi(p_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
         CALL i_observ_pol(BC_psi, BC_mat)
-        Anti_mat = Anti_mat + BC_mat
+        Anti_mat = (Anti_mat + BC_mat)/2
 
         CALL i_berry_calc(Anti_mat, p_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
       END DO
@@ -120,6 +120,7 @@ CONTAINS
   END SUBROUTINE i_observ_pol
   !
   !> berry curvature for operator O
+  !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
   SUBROUTINE i_berry_calc(j_nma, p_mat_in, berryO_kc, AOHC, iks)
     USE i_const, ONLY: zi
     USE i_berry_vars, ONLY: eps, eta, E_fermi, &
@@ -147,6 +148,7 @@ CONTAINS
       DO jbnd = 1, nbnd
         dE = et_i - et(jbnd, iks)
         IF (ABS(dE) > eps) THEN
+          !> 2/(E_mk - E_nk)^2
           M_val = 2/(dE + zi*eta)**2
           DO kpol = 1, 3
             ! fortran array index start from 1 (not 0)

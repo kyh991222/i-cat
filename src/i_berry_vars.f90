@@ -123,8 +123,8 @@ CONTAINS
   !
   SUBROUTINE i_berry_fin()
     USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
-                         ELECTRON_SI, H_PLANCK_SI, e2, tpi
-    USE i_const, ONLY: m_inv
+                         ELECTRON_SI, H_PLANCK_SI, tpi
+    USE i_const, ONLY: m_inv, e
     USE klist, ONLY: xk, nkstot
     USE cell_base, ONLY: omega
     USE e_wvfct, ONLY: nks
@@ -136,14 +136,14 @@ CONTAINS
     CALL i_write_klist(203, 'klist.dat')
     !... Ordinary
     IF (lberry) THEN
-      BC_const = (m_inv**2)
+      BC_const = (m_inv**2) !< v=p/m
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berry_kc = berry_kc*BC_const*BC_conversion
       CALL i_write_Berry('', berry_kc)
       !... AHC
       IF (E_cnt /= 0) THEN
         HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
-                   *(m_inv**2)/omega/nkstot
+                   *BC_const/omega/nkstot
         HC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
         AHC = AHC*HC_const*HC_conversion
         CALL i_write_HC('a', AHC)
@@ -154,8 +154,8 @@ CONTAINS
 
     !... Spin
     IF (lspin) THEN
-      BC_const = 1
-      BC_conversion = 1
+      BC_const = (m_inv**2)/2 !< v=p/m & s=(hbar/2)sigma
+      BC_conversion = (BOHR_RADIUS_ANGS**2)
       berryS_kc = berryS_kc*BC_const*BC_conversion
       IF (noncolin) THEN
         CALL i_write_Berry('Sx_', berryS_kc(1, :, :))
@@ -163,8 +163,9 @@ CONTAINS
       END IF
       CALL i_write_Berry('Sz_', berryS_kc(3, :, :))
       IF (E_cnt /= 0) THEN
-        HC_const = 1
-        HC_conversion = 1
+        HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
+                   *BC_const/omega/nkstot
+        HC_conversion = 1.0_DP/BOHR_RADIUS_CM
         SHC = SHC*HC_const*HC_conversion
         IF (noncolin) THEN
           CALL i_write_HC('Sx_', SHC(1, :, :))
@@ -215,7 +216,7 @@ CONTAINS
         WRITE (iuHC, 2001) energy, data_hc(1:3, 1)
       ELSE
         DO ie = 1, E_cnt
-          HC_val = HC_val + AHC(1:3, ie)
+          HC_val = HC_val + data_hc(1:3, ie)
           energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
           WRITE (iuHC, 2001) energy, data_hc(:, ie)
         END DO
