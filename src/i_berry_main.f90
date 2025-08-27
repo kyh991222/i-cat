@@ -104,7 +104,7 @@ PROGRAM i_berry
   !> end
   CALL i_read_mem_kb()
   CALL i_berry_fin()
-  CALL e_fin("i_berry")
+  CALL e_fin("i_berry", __DATE__, __TIME__)
   STOP
 CONTAINS
   !> O_mat = < psi_ | bpsi >

@@ -82,6 +82,7 @@ CONTAINS
       WRITE (stdout, '(5X, A)') "Use PW output for Fermi Energy."
       CALL e_Ef(E_fermi)
     ELSE
+      WRITE (stdout, '(5X, A)') "Fermi Energy given from input"
       E_fermi = E_fermi/RYTOEV
     END IF
     WRITE (stdout, '(5X, A, F10.4)') "Fermi Energy (eV):", E_fermi*RYTOEV

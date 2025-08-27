@@ -7,7 +7,7 @@ SUBROUTINE e_init()
   ! print QE & PW informations
   CALL e_summary()
   CALL memory_report()
-  CALL print_ks_energies()
+  CALL print_ks_ef_homolumo(.FALSE., 0, 0, 0)
   WRITE (stdout, *)
   WRITE (stdout, '(5X,"==================================================")')
   WRITE (stdout, '(5X,"                    ICAT output                   ")')
@@ -54,17 +54,6 @@ CONTAINS
            &        " (tetrahedron method)")') nks_
     ELSE
       WRITE (stdout, '(/5x,"number of k points=",i6)') nks_
-    END IF
-    !
-    IF (iverbosity > 0 .OR. nks_ < 100) THEN
-      WRITE (stdout, '(23x,"cart. coord. in units 2pi/alat")')
-      DO iks = 1, nks_
-        WRITE (stdout, '(8x,"k(",i5,") = (",3f12.7,"), wk =",f12.7)') iks, &
-          (xk(ipol, iks), ipol=1, 3), wk(iks)
-      END DO
-    ELSE
-      WRITE (stdout, '(/5x,a)') &
-        "Number of k-points >= 100: set verbosity='high' to print them."
     END IF
   END SUBROUTINE e_summary
 END SUBROUTINE e_init
