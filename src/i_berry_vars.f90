@@ -139,14 +139,14 @@ CONTAINS
       BC_const = (m_inv**2) !< v=p/m
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berry_kc = berry_kc*BC_const*BC_conversion
-      CALL i_write_Berry('', berry_kc)
+      CALL i_write_Berry('', berry_kc, 'Angstrom^2')
       !... AHC
       IF (E_cnt /= 0) THEN
         HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
                    *BC_const/omega/nkstot
         HC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
         AHC = AHC*HC_const*HC_conversion
-        CALL i_write_HC('a', AHC)
+        CALL i_write_HC('a', AHC, 'S/cm')
       END IF
       DEALLOCATE (berry_kc)
       DEALLOCATE (AHC)
@@ -158,20 +158,20 @@ CONTAINS
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berryS_kc = berryS_kc*BC_const*BC_conversion
       IF (noncolin) THEN
-        CALL i_write_Berry('Sx_', berryS_kc(1, :, :))
-        CALL i_write_Berry('Sy_', berryS_kc(2, :, :))
+        CALL i_write_Berry('Sx_', berryS_kc(1, :, :), '(hbar)(Angstrom^2)')
+        CALL i_write_Berry('Sy_', berryS_kc(2, :, :), '(hbar)(Angstrom^2)')
       END IF
-      CALL i_write_Berry('Sz_', berryS_kc(3, :, :))
+      CALL i_write_Berry('Sz_', berryS_kc(3, :, :), '(hbar)(Angstrom^2)')
       IF (E_cnt /= 0) THEN
         HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
                    *BC_const/omega/nkstot
         HC_conversion = 1.0_DP/BOHR_RADIUS_CM
         SHC = SHC*HC_const*HC_conversion
         IF (noncolin) THEN
-          CALL i_write_HC('Sx_', SHC(1, :, :))
-          CALL i_write_HC('Sy_', SHC(2, :, :))
+          CALL i_write_HC('Sx_', SHC(1, :, :), '(hbar/e)(S/cm)')
+          CALL i_write_HC('Sy_', SHC(2, :, :), '(hbar/e)(S/cm)')
         END IF
-        CALL i_write_HC('Sz_', SHC(3, :, :))
+        CALL i_write_HC('Sz_', SHC(3, :, :), '(hbar/e)(S/cm)')
       END IF
       DEALLOCATE (berryS_kc)
       DEALLOCATE (SHC)
@@ -182,34 +182,39 @@ CONTAINS
     !... relativistic SLI
     ! TODO
   CONTAINS
-    SUBROUTINE i_write_Berry(prefix, data_bc)
+    SUBROUTINE i_write_Berry(prefix, data_bc, unit)
       CHARACTER(LEN=*), INTENT(IN)::prefix
       REAL(DP), INTENT(IN)::data_bc(3, nkstot)
+      CHARACTER(LEN=*)::unit
       INTEGER::iks
       INTEGER, PARAMETER::iuBerry = 204
       CHARACTER(LEN=*), PARAMETER::fnBerry = 'berry.dat'
       OPEN (iuBerry, file=prefix//fnBerry)
-      WRITE (iuBerry, 1998) "iks", "Omega_x", "Omega_y", "Omega_z"
+      WRITE (iuBerry, 1997) unit
+      WRITE (iuBerry, 1998) "iks", "Omega_x", "Omega_y", "Omega_z "
       !
       DO iks = 1, nkstot
         WRITE (iuBerry, 2000) iks, data_bc(:, iks)
       END DO
       !
       CLOSE (iuBerry)
+1997  FORMAT("# Unit: ", (A))
 1998  FORMAT("#", 4(A13, ","))
 2000  FORMAT(1X, I13, 6(1X, E13.6))
     END SUBROUTINE i_write_Berry
     !
-    SUBROUTINE i_write_HC(prefix, data_hc)
+    SUBROUTINE i_write_HC(prefix, data_hc, unit)
       CHARACTER(LEN=*), INTENT(IN)::prefix
       REAL(DP), INTENT(IN)::data_hc(3, E_cnt)
+      CHARACTER(LEN=*)::unit
       INTEGER::ie
       REAL(DP)::energy
       REAL(DP)::HC_val(3) = 0.0_DP
       INTEGER, PARAMETER::iuHC = 205
       CHARACTER(LEN=*), PARAMETER::fnAHC = 'hc.dat'
       OPEN (iuHC, file=prefix//fnAHC)
-      WRITE (iuHC, 1998) "E-Ef(eV)", "sigma_x", "y", "z (S/cm)"
+      WRITE (iuHC, 1997) unit
+      WRITE (iuHC, 1998) "E-Ef(eV)", "sigma_x", "sigma_y", "sigma_z"
       !
       IF (E_cnt == 1) THEN
         energy = E_min
@@ -223,6 +228,7 @@ CONTAINS
       END IF
       !
       CLOSE (iuHC)
+1997  FORMAT("# Unit: ", (A))
 1998  FORMAT("#", 4(A13, ","))
 2001  FORMAT(1X, E13.6, 6(1X, E13.6))
     END SUBROUTINE i_write_HC
