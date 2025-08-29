@@ -22,6 +22,7 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::BC_mat(:, :, :) !< (n,m,b) <nk|BC|mk> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
+  REAL(DP), EXTERNAL::get_clock
 #ifdef __OPENMP
   INTEGER, EXTERNAL::omp_get_num_threads
 #endif
@@ -54,13 +55,14 @@ PROGRAM i_berry
 #else
   CALL init_evc()
 #endif
+9999 FORMAT(5X, "k-points: ", I7, " / ", I7, "(time spent: ", F10.1, " secs)")
   !$OMP DO REDUCTION(+:AHC, SHC, LHC, RHC), SCHEDULE(static)
   DO iks = 1, nks
     npw = ngk(iks)
     !$OMP CRITICAL
     cnt = cnt + 1
     IF (MOD(cnt, 1000) == 0 .AND. ionode) &
-      WRITE (stdout, '(5X, "k-points: ", I7, " / ", I7)') cnt, nkstot
+      WRITE (stdout, 9999) cnt, nkstot, get_clock('i_berry')
     CALL get_evc(iks)
     !$OMP END CRITICAL
 
