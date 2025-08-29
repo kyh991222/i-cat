@@ -3,8 +3,9 @@ PROGRAM i_print_qe
   IMPLICIT NONE
   CALL e_env("i_print_qe")
   CALL i_pq_init()
+  CALL e_init()
   CALL i_pq_main()
-  CALL e_fin('i_print_qe')
+  CALL e_fin('i_print_qe', __DATE__, __TIME__)
 CONTAINS
   SUBROUTINE i_pq_init()
     USE mp, ONLY: mp_bcast
@@ -20,7 +21,7 @@ CONTAINS
     !
     CALL e_open_stdin()
     IF (ionode) READ (qestdin, i_print_qe, IOSTAT=ios)
-    CALL check_namelist_read(ios, qestdin, 'icat_berry')
+    CALL check_namelist_read(ios, qestdin, 'i_print_qe')
     CALL e_close_stdin()
     !
     CALL mp_bcast(prefix, ionode_id, intra_image_comm)
@@ -28,8 +29,7 @@ CONTAINS
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
     !
-    wfc_is_collected = .TRUE.
-    CALL read_file_new(wfc_is_collected)
+    CALL i_read_file_qe()
   END SUBROUTINE i_pq_init
   ! ================================================== !
   SUBROUTINE i_pq_main()

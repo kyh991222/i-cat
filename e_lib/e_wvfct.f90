@@ -25,26 +25,10 @@ MODULE e_wvfct
   !< total wavefunctions in the form of evc(:, :, ik)
   !< size (npwx*npol, nbnd, nks)
 CONTAINS
-  SUBROUTINE init_evc()
-    USE io_files, ONLY: iunwfc, nwordwfc, tmp_dir, diropn
-    LOGICAL::exst
-    INTEGER::iks
-    INTEGER, EXTERNAL :: find_free_unit
-    !
-    iunwfc = find_free_unit()
-    CALL diropn(iunwfc, 'wfc', 2*nwordwfc, exst, tmp_dir)
-  END SUBROUTINE init_evc
   SUBROUTINE get_evc(iks)
-    USE buffers, ONLY: get_buffer
-    USE io_files, ONLY: iunwfc, nwordwfc
+    USE io_files, ONLY: restart_dir
+    USE pw_restart_new, ONLY: read_collected_wfc
     INTEGER, INTENT(IN)::iks
-    !
-#ifdef __OPENMP
-    CALL init_evc()
-#endif
-    CALL get_buffer(evc, nwordwfc, iunwfc, iks)
-#ifdef __OPENMP
-    CLOSE (iunwfc, STATUS='KEEP')
-#endif
+    CALL read_collected_wfc(restart_dir(), iks, evc)
   END SUBROUTINE get_evc
 END MODULE e_wvfct

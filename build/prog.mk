@@ -10,8 +10,8 @@ i_berry.x: $(QE_MODS) e_lib.a i_lib.a $(berry)
 	$(LD) $(LDFLAGS) -o $@ \
 	$(berry) $(LIBS) $(QE_MODS) $(QELIBS)
 
-pq=i_print_qe.o
-i_print_qe.x: $(QE_MODS) e_lib.a i_lib.a $(pq)
+i_pq=i_print_qe.o
+i_print_qe.x: $(QE_MODS) e_lib.a i_lib.a $(i_pq)
 	@$(call color_echo, Building i_print_qe.x...)
 	$(LD) $(LDFLAGS) -o $@ \
-	$(pq) $(LIBS) $(QE_MODS) $(QELIBS)
+	$(i_pq) $(LIBS) $(QE_MODS) $(QELIBS)

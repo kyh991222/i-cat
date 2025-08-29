@@ -4,7 +4,7 @@ PROGRAM i_berry
   USE i_omp, ONLY: i_read_mem_kb
   USE io_global, ONLY: ionode, stdout
   USE klist, ONLY: nkstot
-  USE e_wvfct, ONLY: init_evc, get_evc, &
+  USE e_wvfct, ONLY: get_evc, &
                      nbnd, nks, npwx, npol, noncolin, &
                      npw, ngk, evc
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &

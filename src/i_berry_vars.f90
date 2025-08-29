@@ -68,7 +68,7 @@ CONTAINS
     ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
-    CALL read_file()
+    CALL i_read_file_qe()
   END SUBROUTINE i_berry_init
   !
   SUBROUTINE i_berry_setup()
