@@ -92,7 +92,7 @@ SUBROUTINE e_ppsi(psi_, p_psi, iks)
     ! CALL compute_ppsi(p_psi(:, :, ipol), ppsi_us, iks, ipol, nbnd, 1)
     vers = 0.D0
     vers(ipol) = 1.D0
-    CALL e_commutator_Hx_psi(iks, vers, becp, becp2, p_psi(:, :, ipol), evc)
+    CALL commutator_Hx_psi(iks, nbnd, vers, becp, becp2, p_psi(:, :, ipol))
   END DO
   p_psi = p_psi*(0.0_DP, 0.5_DP)
   !... fin.

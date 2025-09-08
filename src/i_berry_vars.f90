@@ -74,7 +74,7 @@ CONTAINS
   SUBROUTINE i_berry_setup()
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE io_global, ONLY: stdout
-    USE klist, ONLY: nkstot
+    USE klist, ONLY: nks
     ! convert eV to Ry
     eta = eta/RYTOEV
     IF (E_fermi == inf_real) THEN
@@ -97,25 +97,25 @@ CONTAINS
       Emax_Ry = E_max/RYTOEV + E_fermi
     END IF
     IF (lberry) THEN
-      ALLOCATE (berry_kc(3, nkstot))
+      ALLOCATE (berry_kc(3, nks))
       berry_kc = 0.0_DP
       ALLOCATE (AHC(3, E_cnt))
       AHC = 0.0_DP
     END IF
     IF (lspin) THEN
-      ALLOCATE (berryS_kc(3, 3, nkstot))
+      ALLOCATE (berryS_kc(3, 3, nks))
       berryS_kc = 0.0_DP
       ALLOCATE (SHC(3, 3, E_cnt))
       SHC = 0.0_DP
     END IF
     IF (lorb) THEN
-      ALLOCATE (berryL_kc(3, 3, nkstot))
+      ALLOCATE (berryL_kc(3, 3, nks))
       berryL_kc = 0.0_DP
       ALLOCATE (LHC(3, 3, E_cnt))
       LHC = 0.0_DP
     END IF
     IF (lSLI) THEN
-      ALLOCATE (berryR_kc(3, 3, nkstot))
+      ALLOCATE (berryR_kc(3, 3, nks))
       berryR_kc = 0.0_DP
       ALLOCATE (RHC(3, 3, E_cnt))
       RHC = 0.0_DP
@@ -184,51 +184,79 @@ CONTAINS
     ! TODO
   CONTAINS
     SUBROUTINE i_write_Berry(prefix, data_bc, unit)
+      USE mp, ONLY: mp_bcast
+      USE mp_images, ONLY: intra_image_comm
+      USE io_files, ONLY: ionode, ionode_id
       CHARACTER(LEN=*), INTENT(IN)::prefix
-      REAL(DP), INTENT(IN)::data_bc(3, nkstot)
-      CHARACTER(LEN=*)::unit
-      INTEGER::iks
+      REAL(DP), INTENT(IN)::data_bc(3, nks)
+      CHARACTER(LEN=*), INTENT(IN)::unit
+      !
+      INTEGER::iks, ios
+      REAL(DP), ALLOCATABLE::berry_collect(:, :)
       INTEGER, PARAMETER::iuBerry = 204
       CHARACTER(LEN=*), PARAMETER::fnBerry = 'berry.dat'
-      OPEN (iuBerry, file=prefix//fnBerry)
-      WRITE (iuBerry, 1997) unit
-      WRITE (iuBerry, 1998) "iks", "Omega_x", "Omega_y", "Omega_z "
       !
-      DO iks = 1, nkstot
-        WRITE (iuBerry, 2000) iks, data_bc(:, iks)
-      END DO
+      ALLOCATE (berry_collect(3, nkstot))
+      CALL poolcollect(3, nks, data_bc, nkstot, berry_collect)
       !
-      CLOSE (iuBerry)
+      IF (ionode) &
+        OPEN (iuBerry, file=prefix//fnBerry, iostat=ios)
+      CALL mp_bcast(ios, ionode_id, intra_image_comm)
+      CALL errore('i_berry_fin', 'Problem opening '//prefix//fnBerry, ios)
+      !
+      IF (ionode) THEN
+        WRITE (iuBerry, 1997) unit
+        WRITE (iuBerry, 1998) "iks", "Omega_x", "Omega_y", "Omega_z "
+        DO iks = 1, nkstot
+          WRITE (iuBerry, 2000) iks, berry_collect(:, iks)
+        END DO
+        CLOSE (iuBerry)
+      END IF
+      DEALLOCATE (berry_collect)
+      !
 1997  FORMAT("# Unit: ", (A))
 1998  FORMAT("#", 4(A13, ","))
 2000  FORMAT(1X, I13, 6(1X, E13.6))
     END SUBROUTINE i_write_Berry
     !
     SUBROUTINE i_write_HC(prefix, data_hc, unit)
+      USE mp, ONLY: mp_sum, mp_bcast
+      USE mp_images, ONLY: intra_image_comm
+      USE mp_pools, ONLY: inter_pool_comm
+      USE io_files, ONLY: ionode, ionode_id
       CHARACTER(LEN=*), INTENT(IN)::prefix
-      REAL(DP), INTENT(IN)::data_hc(3, E_cnt)
-      CHARACTER(LEN=*)::unit
-      INTEGER::ie
+      REAL(DP), INTENT(INOUT)::data_hc(3, E_cnt)
+      CHARACTER(LEN=*), INTENT(IN)::unit
+      !
+      INTEGER::ie, ios
       REAL(DP)::energy
       REAL(DP)::HC_val(3) = 0.0_DP
       INTEGER, PARAMETER::iuHC = 205
       CHARACTER(LEN=*), PARAMETER::fnAHC = 'hc.dat'
-      OPEN (iuHC, file=prefix//fnAHC)
-      WRITE (iuHC, 1997) unit
-      WRITE (iuHC, 1998) "E-Ef(eV)", "sigma_x", "sigma_y", "sigma_z"
       !
-      IF (E_cnt == 1) THEN
-        energy = E_min
-        WRITE (iuHC, 2001) energy, data_hc(1:3, 1)
-      ELSE
-        DO ie = 1, E_cnt
-          HC_val = HC_val + data_hc(1:3, ie)
-          energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
-          WRITE (iuHC, 2001) energy, data_hc(:, ie)
-        END DO
+      CALL mp_sum(data_hc, inter_pool_comm)
+      !
+      IF (ionode) &
+        OPEN (iuHC, file=prefix//fnAHC, iostat=ios)
+      CALL mp_bcast(ios, ionode_id, intra_image_comm)
+      CALL errore('i_berry_fin', 'Problem opening '//prefix//fnAHC, ios)
+      !
+      IF (ionode) THEN
+        WRITE (iuHC, 1997) unit
+        WRITE (iuHC, 1998) "E-Ef(eV)", "sigma_x", "sigma_y", "sigma_z"
+        IF (E_cnt == 1) THEN
+          energy = E_min
+          WRITE (iuHC, 2001) energy, data_hc(1:3, 1)
+        ELSE
+          DO ie = 1, E_cnt
+            HC_val = HC_val + data_hc(1:3, ie)
+            energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
+            WRITE (iuHC, 2001) energy, data_hc(:, ie)
+          END DO
+        END IF
+        CLOSE (iuHC)
       END IF
       !
-      CLOSE (iuHC)
 1997  FORMAT("# Unit: ", (A))
 1998  FORMAT("#", 4(A13, ","))
 2001  FORMAT(1X, E13.6, 6(1X, E13.6))

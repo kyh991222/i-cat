@@ -4,9 +4,9 @@ endef
 
 include $(TOPDIR)/make.inc
 
-DFLAGS+=-D__OPENMP
-FFLAGS+=-qopenmp
-LDFLAGS+=-qopenmp
+DFLAGS+=
+FFLAGS+=
+LDFLAGS+=
 
 # Quantum ESPRESSO libraries
 MODFLAGS= \

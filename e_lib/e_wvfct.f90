@@ -4,26 +4,15 @@ MODULE e_wvfct
   !... evc values
   USE lsda_mod, ONLY: lsda
   USE noncollin_module, ONLY: noncolin
+  USE wavefunctions, ONLY: evc
   !... evc range
-  USE wvfct, ONLY: npwx, nbnd
+  USE wvfct, ONLY: npwx, npw, nbnd
   USE klist, ONLY: nks
   USE noncollin_module, ONLY: npol
   !... evc loop
   USE klist, ONLY: ngk, igk_k
   IMPLICIT NONE
   SAVE
-  !... variables to applying thread private.
-  INTEGER ::  npw
-  !! the number of plane waves
-  !$OMP THREADPRIVATE(npw)
-  COMPLEX(DP), ALLOCATABLE::evc(:, :)
-  !! wavefunctions in the PW basis set.
-  !! noncolinear case: first index is a combined PW + spin index
-  !$OMP THREADPRIVATE(evc)
-  !
-  ! COMPLEX(DP), ALLOCATABLE::e_evc(:, :, :)
-  !< total wavefunctions in the form of evc(:, :, ik)
-  !< size (npwx*npol, nbnd, nks)
 CONTAINS
   SUBROUTINE get_evc(iks)
     USE io_files, ONLY: restart_dir

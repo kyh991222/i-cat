@@ -1,7 +1,9 @@
 SUBROUTINE e_Ef(E_fermi)
   USE kinds, ONLY: DP
+  USE mp, ONLY: mp_bcast
+  USE mp_images, ONLY: intra_image_comm
   USE ener, ONLY: ef, eband
-  USE io_global, ONLY: stdout
+  USE io_global, ONLY: stdout, ionode_id
   USE fixed_occ, ONLY: one_atom_occupations
   USE klist, ONLY: two_fermi_energies, lgauss, ltetra
   USE ener, ONLY: ef, ef_up, ef_dw, ef_cond
@@ -34,4 +36,5 @@ SUBROUTINE e_Ef(E_fermi)
     END IF
     !
   END IF
+  CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
 END SUBROUTINE e_Ef
