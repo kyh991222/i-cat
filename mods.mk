@@ -14,10 +14,10 @@ MODFLAGS= \
 	$(MOD_FLAG)$(TOPDIR)/PW/src \
 	$(MOD_FLAG)$(TOPDIR)/dft-d3 
 QE_MODS=\
+	$(TOPDIR)/PP/src/libpp.a \
 	$(TOPDIR)/PW/src/libpw.a \
 	$(TOPDIR)/KS_Solvers/libks_solvers.a \
 	$(TOPDIR)/dft-d3/libdftd3qe.a \
-	$(TOPDIR)/PP/src/libpp.a \
 	$(BASEMODS)
 QE_DEPS= pwlibs
 

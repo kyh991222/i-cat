@@ -1,6 +1,8 @@
+e_commutator_Hx_psi.o : 
 e_Ef.o : 
 e_env.o : 
 e_fin.o : 
 e_init.o : 
 e_io.o : 
+e_ops.o : e_wvfct.o 
 e_wvfct.o : 

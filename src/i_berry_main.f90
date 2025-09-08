@@ -55,19 +55,22 @@ PROGRAM i_berry
 #else
   CALL init_evc()
 #endif
-9999 FORMAT(5X, "k-points: ", I7, " / ", I7, "(time spent: ", F10.1, " secs)")
+9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed Time: ", F10.1, " secs)")
   !$OMP DO REDUCTION(+:AHC, SHC, LHC, RHC), SCHEDULE(static)
   DO iks = 1, nks
     npw = ngk(iks)
     !$OMP CRITICAL
-    cnt = cnt + 1
     IF (MOD(cnt, 1000) == 0 .AND. ionode) &
       WRITE (stdout, 9999) cnt, nkstot, get_clock('i_berry')
+    cnt = cnt + 1
     CALL get_evc(iks)
+    ! p_psi = (0.0_DP, 0.0_DP)
+    CALL e_ppsi(evc, p_psi, iks)
+    ! CALL e_pmat(p_mat, iks)
     !$OMP END CRITICAL
 
     !... Ordinary
-    CALL i_ppsi(evc, p_psi, iks)
+    ! CALL i_ppsi(evc, p_psi, iks)
     CALL i_observ_pol(p_psi, p_mat)
     IF (lberry) THEN
       CALL i_berry_calc(p_mat, p_mat, berry_kc(:, iks), AHC, iks)
@@ -78,7 +81,10 @@ PROGRAM i_berry
         IF (lsda .AND. apol /= 3) CYCLE
         ! <u_nk| pS |u_mk>
         CALL i_spsi(evc, A_psi, apol, iks)
-        CALL i_ppsi(A_psi, BC_psi, iks)
+        ! CALL i_ppsi(A_psi, BC_psi, iks)
+        !$OMP CRITICAL
+        CALL e_ppsi(A_psi, BC_psi, iks)
+        !$OMP END CRITICAL
         CALL i_observ_pol(BC_psi, BC_mat)
         Anti_mat = BC_mat
 
@@ -98,6 +104,10 @@ PROGRAM i_berry
   !... Relativistic SLI
   ! TODO
   !$OMP END DO
+
+  IF (ionode) &
+    WRITE (stdout, 9999) cnt, nkstot, get_clock('i_berry')
+
   DEALLOCATE (evc, p_psi, p_mat)
   IF (lspin .OR. lorb .OR. lSLI) &
     DEALLOCATE (A_psi, BC_psi, BC_mat, Anti_mat)

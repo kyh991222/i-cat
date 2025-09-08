@@ -28,6 +28,7 @@ SUBROUTINE i_observ(apsi, bpsi, observ)
   CALL mp_sum(observ, intra_bgrp_comm)
 END SUBROUTINE i_observ
 
+!> compute canonical momentum. \
 !> p_psi = (k+G) psi_
 SUBROUTINE i_ppsi(psi_, p_psi, iks)
   USE kinds, ONLY: DP
