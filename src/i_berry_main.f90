@@ -44,8 +44,8 @@ PROGRAM i_berry
   END IF
   DO iks = 1, nks
     npw = ngk(iks)
-    IF (MOD(iks, 1000) == 0 .AND. ionode) &
-      WRITE (stdout, 9999) iks, nks, get_clock('i_berry')
+    IF (MOD(iks, 25) == 1 .AND. ionode) &
+      WRITE (stdout, 9999) iks - 1, nks, get_clock('i_berry')
     !
     CALL get_evc(iks)
     CALL e_compute_pmat(evc, p_psi, p_mat, iks)
@@ -91,7 +91,7 @@ PROGRAM i_berry
   CALL i_berry_fin()
   CALL e_fin("i_berry", __DATE__, __TIME__)
   STOP
-9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed Time: ", F10.1, " secs)")
+9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 CONTAINS
   !
   !> berry curvature for operator O
