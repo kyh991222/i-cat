@@ -53,8 +53,7 @@
       "${workspaceFolder}/../PW/src/",
       "${workspaceFolder}/../PP/src/",
       "${workspaceFolder}/../dft-d3/",
-      "${workspaceFolder}/e_lib/",
-      "${workspaceFolder}/i_lib/",
+      "${workspaceFolder}/build/",
     ],
   }
 }
