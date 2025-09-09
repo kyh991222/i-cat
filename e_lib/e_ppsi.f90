@@ -58,11 +58,16 @@ CONTAINS
     END DO
   END SUBROUTINE e_momentum_ipol
   ! ================================================== !
-  !> Ref. PW/src/commutator_Hx_psi.f90
+  !> Ref. PP/src/compute_ppsi.f90
   SUBROUTINE e_nl_ppsi(psi_, p_psi, iks)
     USE uspp, ONLY: nkb
     USE becmod, ONLY: becp, bec_type, &
                       allocate_bec_type, deallocate_bec_type
+    USE uspp, ONLY: vkb
+    USE uspp_init, ONLY: init_us_2
+    USE becmod, ONLY: calbec
+    USE klist, ONLY: igk_k, xk
+    USE e_wvfct, ONLY: npw
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(INOUT)::p_psi(npwx*npol, nbnd, 3)
     INTEGER, INTENT(IN)::iks
@@ -72,6 +77,10 @@ CONTAINS
     COMPLEX(DP)::dpsi(npwx*npol, nbnd)
     !
     CALL start_clock('e_nl_ppsi')
+    CALL allocate_bec_type(nkb, nbnd, becp)
+    CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
+    CALL calbec(npw, vkb, psi_, becp, nbnd)
+
     CALL allocate_bec_type(nkb, nbnd, becp2)
     DO ipol = 1, 3
       vpol = 0.D0
@@ -81,6 +90,8 @@ CONTAINS
       p_psi(:, :, ipol) = p_psi(:, :, ipol) + dpsi
     END DO
     CALL deallocate_bec_type(becp2)
+
+    CALL deallocate_bec_type(becp)
     CALL stop_clock('e_nl_ppsi')
   END SUBROUTINE e_nl_ppsi
   ! ================================================== !
@@ -95,13 +106,13 @@ CONTAINS
       CALL e_momentum(psi_, p_psi, iks)
       CALL i_observ_pol(p_psi, p_mat)
     ELSE
-      CALL e_compute_p(psi_, p_psi, p_mat, iks)
+      CALL e_compute_p(p_psi, p_mat, iks)
     END IF
     CALL stop_clock('e_compute_pmat')
   END SUBROUTINE e_compute_pmat
   ! ================================================== !
-  !> Ref. PP/src/compute_ppsi.f90
-  SUBROUTINE e_compute_p(psi_, p_psi, p_mat, iks)
+  !> Ref. PP/src/write_p_avg.f90
+  SUBROUTINE e_compute_p(p_psi, p_mat, iks)
     USE kinds, ONLY: DP
     USE mp, ONLY: mp_sum
     USE mp_bands, ONLY: intra_bgrp_comm
@@ -116,7 +127,6 @@ CONTAINS
     USE uspp_init, ONLY: init_us_2
     USE becmod, ONLY: becp, calbec
     USE pw_restart_new, ONLY: read_collected_wfc
-    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
     INTEGER, INTENT(in)::iks
@@ -127,10 +137,10 @@ CONTAINS
     za = (1.D0, 0.D0)
     zb = (0.D0, 0.D0)
     zc = (0.D0, 0.5D0)
-    CALL allocate_bec_type(nkb, nbnd, becp)
     ndim = npwx*npol
     ALLOCATE (ppsi(npwx*npol, nbnd))
     ALLOCATE (ppsi_us(npwx*npol, nbnd))
+    CALL allocate_bec_type(nkb, nbnd, becp)
     CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
     CALL calbec(npw, vkb, evc, becp, nbnd)
     !
@@ -152,7 +162,7 @@ CONTAINS
       !... \sum_G evc^H * ppsi
       p_psi(:, :, ipol) = ppsi
       IF (.NOT. lMomentum) THEN
-        CALL e_momentum_ipol(psi_, p_psi(:, :, ipol), iks, ipol)
+        CALL e_momentum_ipol(evc, p_psi(:, :, ipol), iks, ipol)
         p_psi(:, :, ipol) = p_psi(:, :, ipol) - ppsi
       END IF
       CALL zgemm('C', 'N', nbnd, nbnd, ndim, za, evc(1, 1), SIZE(evc, 1), &

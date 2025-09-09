@@ -235,6 +235,6 @@ SUBROUTINE e_commutator_Hx_psi(ik, nbnd_calc, vpol, becp1, becp2, dpsi, evc)
   !
 111 CONTINUE
   !
-  CALL stop_clock('e_commutator_Hx_psi')
+  CALL stop_clock('commutator_Hx_psi')
   RETURN
 END SUBROUTINE e_commutator_Hx_psi
