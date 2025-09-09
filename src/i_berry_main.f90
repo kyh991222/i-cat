@@ -52,7 +52,7 @@ PROGRAM i_berry
 
     !... Ordinary
     IF (lberry) THEN
-      CALL i_berry_calc(p_mat, p_mat, berry_kc(:, iks), AHC, iks)
+      CALL i_berry_calc(p_mat, berry_kc(:, iks), AHC, iks)
     END IF
     !... Spin
     IF (lspin) THEN
@@ -71,7 +71,7 @@ PROGRAM i_berry
         CALL i_observ_pol(BC_psi, BC_mat)
         Anti_mat = (Anti_mat + BC_mat)/2
 
-        CALL i_berry_calc(Anti_mat, p_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
+        CALL i_berry_calc(Anti_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
       END DO
     END IF
   END DO
@@ -96,14 +96,13 @@ CONTAINS
   !
   !> berry curvature for operator O
   !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
-  SUBROUTINE i_berry_calc(j_nma, p_mat_in, berryO_kc, AOHC, iks)
+  SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE i_const, ONLY: zi
     USE i_berry_vars, ONLY: eps, eta, E_fermi, &
                             degauss, Emin_Ry, Emax_Ry
     USE wvfct, ONLY: et
     USE klist, ONLY: nkstot
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
-    COMPLEX(DP), INTENT(IN)::p_mat_in(nbnd, nbnd, 3)
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
     REAL(DP), INTENT(INOUT) :: AOHC(3, E_cnt)
     INTEGER, INTENT(IN)::iks
@@ -130,7 +129,7 @@ CONTAINS
             ipol = MOD(kpol, 3) + 1
             jpol = MOD(kpol + 1, 3) + 1
 
-            QG_val = j_nma(ibnd, jbnd, ipol)*p_mat_in(jbnd, ibnd, jpol)*M_val
+            QG_val = j_nma(ibnd, jbnd, ipol)*p_mat(jbnd, ibnd, jpol)*M_val
             berryO_nkc(kpol) = berryO_nkc(kpol) - AIMAG(QG_val)
             ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
           END DO
