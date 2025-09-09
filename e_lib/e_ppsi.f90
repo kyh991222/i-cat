@@ -6,6 +6,17 @@ MODULE e_ppsi
   LOGICAL::lMomentum = .TRUE. !<  p term
   LOGICAL::lNonlocal = .TRUE. !< non-local potential term
 CONTAINS
+  SUBROUTINE e_ppsi_msg()
+    USE io_files, ONLY: stdout
+    IF (lMomentum .AND. lNonlocal) THEN
+      WRITE (stdout, '(5X,A,/)') 'pi include momentum and non-local terms'
+    ELSE IF (lMomentum) THEN
+      WRITE (stdout, '(5X,A,/)') 'pi include momentum term only'
+    ELSE IF (lNonlocal) THEN
+      WRITE (stdout, '(5X,A,/)') 'pi include non-local term only'
+    END IF
+  END SUBROUTINE e_ppsi_msg
+  ! ================================================== !
   SUBROUTINE e_compute_ppsi(psi_, p_psi, iks)
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)

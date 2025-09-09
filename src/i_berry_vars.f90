@@ -83,6 +83,8 @@ CONTAINS
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE io_global, ONLY: stdout
     USE klist, ONLY: nks
+    USE e_ppsi, ONLY: e_ppsi_msg
+    CALL e_ppsi_msg()
     ! convert eV to Ry
     eta = eta/RYTOEV
     IF (E_fermi == inf_real) THEN
