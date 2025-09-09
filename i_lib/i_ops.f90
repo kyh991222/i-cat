@@ -14,33 +14,19 @@ SUBROUTINE i_observ(apsi, bpsi, observ)
              (0.D0, 0.D0), observ(1, 1), nbnd)
   CALL mp_sum(observ, intra_bgrp_comm)
 END SUBROUTINE i_observ
-
-!> compute canonical momentum. \
-!> p_psi = (k+G) psi_
-SUBROUTINE i_ppsi(psi_, p_psi, iks)
+!> O_mat = < evc | bpsi >
+!> wrapper for each pol
+SUBROUTINE i_observ_pol(bpsi, O_mat)
   USE kinds, ONLY: DP
-  USE klist, ONLY: xk
-  USE gvect, ONLY: g
-  USE cell_base, ONLY: tpiba
-  USE e_wvfct, ONLY: nks, ngk, igk_k, npw, npwx, nbnd, npol, noncolin
-  IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
-  COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
-  INTEGER, INTENT(IN)::iks
-  INTEGER::ibnd, ipol, ipw
-  COMPLEX(DP)::k_val, kg_val
-  !
+  USE e_wvfct, ONLY: npwx, npol, nbnd, evc
+  COMPLEX(DP), INTENT(IN) :: bpsi(npwx*npol, nbnd, 3)
+  COMPLEX(DP), INTENT(OUT) :: O_mat(nbnd, nbnd, 3)
+  INTEGER::ipol
+  O_mat = 0.0_DP
   DO ipol = 1, 3
-    k_val = xk(ipol, iks)
-    DO ipw = 1, npw
-      kg_val = (k_val + g(ipol, igk_k(ipw, iks)))*tpiba
-      DO ibnd = 1, nbnd
-        p_psi(ipw, ibnd, ipol) = kg_val*psi_(ipw, ibnd)
-        IF (noncolin) p_psi(ipw + npwx, ibnd, ipol) = kg_val*psi_(ipw + npwx, ibnd)
-      END DO
-    END DO
+    CALL i_observ(evc, bpsi(:, :, ipol), O_mat(:, :, ipol))
   END DO
-END SUBROUTINE i_ppsi
+END SUBROUTINE i_observ_pol
 
 !> s_psi = (sigma) psi_
 !> Apply pauli matrices

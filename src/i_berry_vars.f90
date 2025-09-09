@@ -13,7 +13,7 @@ MODULE i_berry_vars
   REAL(DP), PRIVATE::E_min, E_max
   REAL(DP)::Emin_Ry, Emax_Ry
   INTEGER::E_cnt = 0
-  !... ordinaty
+  !... ordinary
   LOGICAL::lberry = .FALSE.
   REAL(DP), ALLOCATABLE::berry_kc(:, :) !< (c,k) Omega_c(k)
   REAL(DP), ALLOCATABLE::AHC(:, :) !< (c,E) sigma_c(E)
@@ -37,11 +37,13 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
+    USE e_ppsi, ONLY: lMomentum, lNonlocal
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
+      lMomentum, lNonlocal, & !< velocity operator
       lberry, lspin, lorb, lSLI !< etc.
     ! read
     CALL e_open_stdin()
@@ -57,14 +59,20 @@ CONTAINS
     CALL mp_bcast(E_min, ionode_id, intra_image_comm)
     CALL mp_bcast(E_max, ionode_id, intra_image_comm)
     CALL mp_bcast(E_cnt, ionode_id, intra_image_comm)
+    CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
+    CALL mp_bcast(lNonlocal, ionode_id, intra_image_comm)
     CALL mp_bcast(lberry, ionode_id, intra_image_comm)
     CALL mp_bcast(lspin, ionode_id, intra_image_comm)
     CALL mp_bcast(lorb, ionode_id, intra_image_comm)
     CALL mp_bcast(lSLI, ionode_id, intra_image_comm)
-    IF (.NOT. (lberry .OR. lspin .OR. lorb .OR. lSLI)) &
-      CALL errore('i_berry_init', &
-                  'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
-                  1)
+
+    CALL errore('i_berry_init', &
+                'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
+                .NOT. (lberry .OR. lspin .OR. lorb .OR. lSLI))
+    CALL errore('i_berry_init', &
+                "At least one of lMomentum, lNonlocal must be .TRUE.", &
+                .NOT. (lMomentum .OR. lNonlocal))
+
     ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)

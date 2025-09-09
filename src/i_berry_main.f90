@@ -7,6 +7,7 @@ PROGRAM i_berry
   USE e_wvfct, ONLY: get_evc, &
                      nbnd, nks, npwx, npol, noncolin, &
                      npw, ngk, evc
+  USE e_ppsi, ONLY: e_compute_ppsi, e_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, E_cnt, &
                           lberry, berry_kc, AHC, &
@@ -47,13 +48,9 @@ PROGRAM i_berry
       WRITE (stdout, 9999) iks, nks, get_clock('i_berry')
     !
     CALL get_evc(iks)
-    ! p_psi = (0.0_DP, 0.0_DP)
-    ! CALL e_ppsi(evc, p_psi, iks)
-    ! CALL e_pmat(p_mat, iks)
+    CALL e_compute_pmat(evc, p_psi, p_mat, iks)
 
     !... Ordinary
-    CALL i_ppsi(evc, p_psi, iks)
-    CALL i_observ_pol(p_psi, p_mat)
     IF (lberry) THEN
       CALL i_berry_calc(p_mat, p_mat, berry_kc(:, iks), AHC, iks)
     END IF
@@ -63,8 +60,7 @@ PROGRAM i_berry
         IF (lsda .AND. apol /= 3) CYCLE
         ! <u_nk| pS |u_mk>
         CALL i_spsi(evc, A_psi, apol, iks)
-        ! CALL i_ppsi(A_psi, BC_psi, iks)
-        CALL e_ppsi(A_psi, BC_psi, iks)
+        CALL e_compute_ppsi(A_psi, BC_psi, iks)
         CALL i_observ_pol(BC_psi, BC_mat)
         Anti_mat = BC_mat
 
@@ -97,17 +93,6 @@ PROGRAM i_berry
   STOP
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed Time: ", F10.1, " secs)")
 CONTAINS
-  !> O_mat = < psi_ | bpsi >
-  !> wrapper for each pol
-  SUBROUTINE i_observ_pol(bpsi, O_mat)
-    COMPLEX(DP), INTENT(IN) :: bpsi(:, :, :)
-    COMPLEX(DP), INTENT(OUT) :: O_mat(:, :, :)
-    INTEGER::ipol
-    O_mat = 0.0_DP
-    DO ipol = 1, 3
-      CALL i_observ(evc, bpsi(:, :, ipol), O_mat(:, :, ipol))
-    END DO
-  END SUBROUTINE i_observ_pol
   !
   !> berry curvature for operator O
   !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2

@@ -1,0 +1,156 @@
+MODULE e_ppsi
+  USE kinds, ONLY: DP
+  USE e_wvfct, ONLY: npwx, npol, nbnd
+  IMPLICIT NONE
+  !... pi = p/m + (i/hbar)[V_nl, r] + correction
+  LOGICAL::lMomentum = .TRUE. !<  p term
+  LOGICAL::lNonlocal = .TRUE. !< non-local potential term
+CONTAINS
+  SUBROUTINE e_compute_ppsi(psi_, p_psi, iks)
+    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+    COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
+    INTEGER, INTENT(IN)::iks
+    IF (lMomentum) CALL e_momentum(psi_, p_psi, iks)
+    IF (lNonlocal) CALL e_nl_ppsi(psi_, p_psi, iks)
+  END SUBROUTINE e_compute_ppsi
+  ! ================================================== !
+  !> compute canonical momentum. \
+  !> p_psi = (k+G) psi_
+  SUBROUTINE e_momentum(psi_, p_psi, iks)
+    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+    COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
+    INTEGER, INTENT(IN)::iks
+    INTEGER:: ipol
+    CALL start_clock('e_momentum')
+    DO ipol = 1, 3
+      CALL e_momentum_ipol(psi_, p_psi(:, :, ipol), iks, ipol)
+    END DO
+    CALL stop_clock('e_momentum')
+  END SUBROUTINE e_momentum
+  SUBROUTINE e_momentum_ipol(psi_, p_psi, iks, ipol)
+    USE klist, ONLY: xk
+    USE gvect, ONLY: g
+    USE cell_base, ONLY: tpiba
+    USE e_wvfct, ONLY: nks, ngk, igk_k, npw, noncolin
+    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+    COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd)
+    INTEGER, INTENT(IN)::iks
+    INTEGER::ibnd, ipol, ipw
+    COMPLEX(DP)::k_val, kg_val
+    k_val = xk(ipol, iks)
+    DO ipw = 1, npw
+      kg_val = (k_val + g(ipol, igk_k(ipw, iks)))*tpiba
+      DO ibnd = 1, nbnd
+        p_psi(ipw, ibnd) = kg_val*psi_(ipw, ibnd)
+        IF (noncolin) p_psi(ipw + npwx, ibnd) = kg_val*psi_(ipw + npwx, ibnd)
+      END DO
+    END DO
+  END SUBROUTINE e_momentum_ipol
+  ! ================================================== !
+  !> Ref. PW/src/commutator_Hx_psi.f90
+  SUBROUTINE e_nl_ppsi(psi_, p_psi, iks)
+    USE uspp, ONLY: nkb
+    USE becmod, ONLY: becp, bec_type, &
+                      allocate_bec_type, deallocate_bec_type
+    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+    COMPLEX(DP), INTENT(INOUT)::p_psi(npwx*npol, nbnd, 3)
+    INTEGER, INTENT(IN)::iks
+    INTEGER::ipol
+    REAL(DP)::vpol(3)
+    TYPE(bec_type)::becp2
+    COMPLEX(DP)::dpsi(npwx*npol, nbnd)
+    !
+    CALL start_clock('e_nl_ppsi')
+    CALL allocate_bec_type(nkb, nbnd, becp2)
+    DO ipol = 1, 3
+      vpol = 0.D0
+      vpol(ipol) = 1.D0
+      CALL e_commutator_Hx_psi(iks, nbnd, vpol, becp, becp2, dpsi, psi_)
+      dpsi = dpsi*(0.0_DP, 0.5_DP)
+      p_psi(:, :, ipol) = p_psi(:, :, ipol) + dpsi
+    END DO
+    CALL deallocate_bec_type(becp2)
+    CALL stop_clock('e_nl_ppsi')
+  END SUBROUTINE e_nl_ppsi
+  ! ================================================== !
+  SUBROUTINE e_compute_pmat(psi_, p_psi, p_mat, iks)
+    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+    COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
+    COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
+    INTEGER, INTENT(in)::iks
+    CALL start_clock('e_compute_pmat')
+    p_psi = (0.0_DP, 0.0_DP)
+    IF (.NOT. lNonlocal) THEN
+      CALL e_momentum(psi_, p_psi, iks)
+      CALL i_observ_pol(p_psi, p_mat)
+    ELSE
+      CALL e_compute_p(psi_, p_psi, p_mat, iks)
+    END IF
+    CALL stop_clock('e_compute_pmat')
+  END SUBROUTINE e_compute_pmat
+  ! ================================================== !
+  !> Ref. PP/src/compute_ppsi.f90
+  SUBROUTINE e_compute_p(psi_, p_psi, p_mat, iks)
+    USE kinds, ONLY: DP
+    USE mp, ONLY: mp_sum
+    USE mp_bands, ONLY: intra_bgrp_comm
+    USE uspp, ONLY: okvan
+    USE wavefunctions, ONLY: evc
+    USE io_files, ONLY: restart_dir
+    USE e_wvfct, ONLY: nbnd, npwx, npol, noncolin, ngk, igk_k
+    USE wvfct, ONLY: et, npw
+    USE klist, ONLY: xk
+    USE uspp, ONLY: vkb, nkb
+    USE becmod, ONLY: allocate_bec_type, deallocate_bec_type
+    USE uspp_init, ONLY: init_us_2
+    USE becmod, ONLY: becp, calbec
+    USE pw_restart_new, ONLY: read_collected_wfc
+    COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+    COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
+    COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
+    INTEGER, INTENT(in)::iks
+    COMPLEX(DP), ALLOCATABLE :: ppsi(:, :), ppsi_us(:, :)
+    REAL(DP)::jet
+    INTEGER::ipol, jbnd, ndim
+    COMPLEX(DP)::za, zb, zc
+    za = (1.D0, 0.D0)
+    zb = (0.D0, 0.D0)
+    zc = (0.D0, 0.5D0)
+    CALL allocate_bec_type(nkb, nbnd, becp)
+    ndim = npwx*npol
+    ALLOCATE (ppsi(npwx*npol, nbnd))
+    ALLOCATE (ppsi_us(npwx*npol, nbnd))
+    CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
+    CALL calbec(npw, vkb, evc, becp, nbnd)
+    !
+    p_mat = CMPLX(0._DP, 0._DP, kind=dp)
+    DO ipol = 1, 3
+      CALL compute_ppsi(ppsi, ppsi_us, iks, ipol, nbnd, 1)
+      !... \sum_G evc^H * ppsi_us * i/2(et_m - et_n)
+      IF (okvan) THEN
+        CALL zgemm('C', 'N', nbnd, nbnd, ndim, za, evc(1, 1), SIZE(evc, 1), &
+                   ppsi_us(1, 1), SIZE(ppsi_us, 1), &
+                   zb, p_mat(1, 1, ipol), nbnd)
+        DO jbnd = 1, nbnd
+          jet = et(jbnd, iks)
+          p_mat(1:nbnd, jbnd, ipol) = p_mat(1:nbnd, jbnd, ipol)*zc*(et(1:nbnd, iks) - jet)
+        END DO
+        zb = (1.D0, 0.D0)
+      END IF
+
+      !... \sum_G evc^H * ppsi
+      p_psi(:, :, ipol) = ppsi
+      IF (.NOT. lMomentum) THEN
+        CALL e_momentum_ipol(psi_, p_psi(:, :, ipol), iks, ipol)
+        p_psi(:, :, ipol) = p_psi(:, :, ipol) - ppsi
+      END IF
+      CALL zgemm('C', 'N', nbnd, nbnd, ndim, za, evc(1, 1), SIZE(evc, 1), &
+                 p_psi(1, 1, ipol), SIZE(ppsi, 1), &
+                 zb, p_mat(1, 1, ipol), nbnd)
+    END DO
+    DEALLOCATE (ppsi)
+    DEALLOCATE (ppsi_us)
+    CALL mp_sum(p_mat, intra_bgrp_comm)
+    CALL deallocate_bec_type(becp)
+  END SUBROUTINE e_compute_p
+END MODULE e_ppsi
