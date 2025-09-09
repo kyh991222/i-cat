@@ -1,7 +1,6 @@
 SUBROUTINE e_fin(code, date, time)
   USE environment, ONLY: environment_end
   USE io_global, ONLY: stdout, ionode
-  USE i_omp, ONLY: i_read_mem_kb
   IMPLICIT NONE
   CHARACTER(LEN=*), INTENT(IN) :: code
   CHARACTER(LEN=*), INTENT(IN) :: date

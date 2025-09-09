@@ -1,8 +1,5 @@
-MODULE i_omp
-  USE kinds, ONLY: DP
-  IMPLICIT NONE
-CONTAINS
   SUBROUTINE i_read_mem_kb()
+    USE kinds, ONLY: DP
     USE io_files, ONLY: ionode
     CHARACTER(len=256) :: line
     INTEGER(DP) :: rss_kb, hwm_kb
@@ -23,5 +20,3 @@ CONTAINS
     CLOSE (u)
     WRITE (*, '(5X,"Maximum Memory Usage (KB): ", I8)') hwm_kb
   END SUBROUTINE i_read_mem_kb
-
-END MODULE i_omp
