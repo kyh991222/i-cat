@@ -97,7 +97,7 @@ CONTAINS
       WRITE (stdout, '(5X, A)') "Fermi Energy given from input"
       E_fermi = E_fermi/RYTOEV
     END IF
-    WRITE (stdout, '(5X, A, F10.4)') "Fermi Energy (eV):", E_fermi*RYTOEV
+    WRITE (stdout, '(5X, A, F10.4,/)') "Fermi Energy (eV):", E_fermi*RYTOEV
     ! allocation
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)

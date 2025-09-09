@@ -1,10 +1,12 @@
 SUBROUTINE i_write_klist(iounit, fname)
+  USE io_files, ONLY: ionode
   USE klist, ONLY: xk, nkstot
   IMPLICIT NONE
   INTEGER, INTENT(IN) :: iounit
   CHARACTER(LEN=*), INTENT(IN) :: fname
   INTEGER::iks
   !
+  IF (.NOT. ionode) RETURN
   OPEN (iounit, file=fname)
   WRITE (iounit, 1998) "iks", "kx", "ky", "kz"
   DO iks = 1, nkstot
