@@ -66,12 +66,14 @@ CONTAINS
     CALL mp_bcast(lorb, ionode_id, intra_image_comm)
     CALL mp_bcast(lSLI, ionode_id, intra_image_comm)
 
-    CALL errore('i_berry_init', &
-                'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
-                .NOT. (lberry .OR. lspin .OR. lorb .OR. lSLI))
-    CALL errore('i_berry_init', &
-                "At least one of lMomentum, lNonlocal must be .TRUE.", &
-                .NOT. (lMomentum .OR. lNonlocal))
+    IF (.NOT. (lberry .OR. lspin .OR. lorb .OR. lSLI)) &
+      CALL errore('i_berry_init', &
+                  'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
+                  1)
+    IF (.NOT. (lMomentum .OR. lNonlocal)) &
+      CALL errore('i_berry_init', &
+                  "At least one of lMomentum, lNonlocal must be .TRUE.", &
+                  1)
 
     ! read file
     tmp_dir = trimcheck(outdir)
