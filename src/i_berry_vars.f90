@@ -141,7 +141,7 @@ CONTAINS
       ALLOCATE (RHC(3, 3, E_cnt))
       RHC = 0.0_DP
     END IF
-  END SUBROUTINE
+  END SUBROUTINE i_berry_setup
   !
   SUBROUTINE i_berry_fin()
     USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &

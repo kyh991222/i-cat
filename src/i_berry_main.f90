@@ -4,7 +4,7 @@ PROGRAM i_berry
   USE mp, ONLY: mp_bcast, mp_sum, mp_barrier
   USE mp_global, ONLY: intra_image_comm
   USE io_global, ONLY: stdout
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, noncolin, evc
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &

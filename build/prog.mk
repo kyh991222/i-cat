@@ -1,5 +1,5 @@
 
-build: i_berry.x
+build: i_berry.x i_simple.x
 test: i_print_qe.x
 
 berry=\
@@ -15,3 +15,11 @@ i_print_qe.x: $(QE_MODS) e_lib.a i_lib.a $(i_pq)
 	@$(call color_echo, Building i_print_qe.x...)
 	$(LD) $(LDFLAGS) -o $@ \
 	$(i_pq) $(LIBS) $(QE_MODS) $(QELIBS)
+
+i_simple=\
+	i_simple_main.o \
+	i_simple_vars.o
+i_simple.x: $(QE_MODS) e_lib.a i_lib.a $(i_simple)
+	@$(call color_echo, Building i_simple.x...)
+	$(LD) $(LDFLAGS) -o $@ \
+	$(i_simple) $(LIBS) $(QE_MODS) $(QELIBS)
