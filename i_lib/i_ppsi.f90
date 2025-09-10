@@ -1,4 +1,4 @@
-MODULE e_ppsi
+MODULE i_ppsi
   USE kinds, ONLY: DP
   USE e_wvfct, ONLY: npwx, npol, nbnd
   IMPLICIT NONE
@@ -6,7 +6,7 @@ MODULE e_ppsi
   LOGICAL::lMomentum = .TRUE. !<  p term
   LOGICAL::lNonlocal = .TRUE. !< non-local potential term
 CONTAINS
-  SUBROUTINE e_ppsi_msg()
+  SUBROUTINE i_ppsi_msg()
     USE io_files, ONLY: stdout
     IF (lMomentum .AND. lNonlocal) THEN
       WRITE (stdout, '(5X,A,/)') 'momentum pi: include momentum and non-local terms'
@@ -15,28 +15,28 @@ CONTAINS
     ELSE IF (lNonlocal) THEN
       WRITE (stdout, '(5X,A,/)') 'momentum pi: include non-local term only'
     END IF
-  END SUBROUTINE e_ppsi_msg
+  END SUBROUTINE i_ppsi_msg
   ! ================================================== !
-  SUBROUTINE e_compute_ppsi(psi_, p_psi, iks)
+  SUBROUTINE i_compute_ppsi(psi_, p_psi, iks)
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     INTEGER, INTENT(IN)::iks
-    IF (lMomentum) CALL e_momentum(psi_, p_psi, iks)
-    IF (lNonlocal) CALL e_nl_ppsi(psi_, p_psi, iks)
-  END SUBROUTINE e_compute_ppsi
+    IF (lMomentum) CALL i_momentum(psi_, p_psi, iks)
+    IF (lNonlocal) CALL i_nl_ppsi(psi_, p_psi, iks)
+  END SUBROUTINE i_compute_ppsi
   ! ================================================== !
   !> compute canonical momentum. \
   !> p_psi = (k+G) psi_
-  SUBROUTINE e_momentum(psi_, p_psi, iks)
+  SUBROUTINE i_momentum(psi_, p_psi, iks)
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     INTEGER, INTENT(IN)::iks
     INTEGER:: ipol
     DO ipol = 1, 3
-      CALL e_momentum_ipol(psi_, p_psi(:, :, ipol), iks, ipol)
+      CALL i_momentum_ipol(psi_, p_psi(:, :, ipol), iks, ipol)
     END DO
-  END SUBROUTINE e_momentum
-  SUBROUTINE e_momentum_ipol(psi_, p_psi, iks, ipol)
+  END SUBROUTINE i_momentum
+  SUBROUTINE i_momentum_ipol(psi_, p_psi, iks, ipol)
     USE klist, ONLY: xk
     USE gvect, ONLY: g
     USE cell_base, ONLY: tpiba
@@ -54,10 +54,10 @@ CONTAINS
         IF (noncolin) p_psi(ipw + npwx, ibnd) = kg_val*psi_(ipw + npwx, ibnd)
       END DO
     END DO
-  END SUBROUTINE e_momentum_ipol
+  END SUBROUTINE i_momentum_ipol
   ! ================================================== !
   !> Ref. PP/src/compute_ppsi.f90
-  SUBROUTINE e_nl_ppsi(psi_, p_psi, iks)
+  SUBROUTINE i_nl_ppsi(psi_, p_psi, iks)
     USE uspp, ONLY: nkb
     USE becmod, ONLY: becp, bec_type, &
                       allocate_bec_type, deallocate_bec_type
@@ -89,9 +89,9 @@ CONTAINS
     CALL deallocate_bec_type(becp2)
 
     CALL deallocate_bec_type(becp)
-  END SUBROUTINE e_nl_ppsi
+  END SUBROUTINE i_nl_ppsi
   ! ================================================== !
-  SUBROUTINE e_compute_pmat(psi_, p_psi, p_mat, iks)
+  SUBROUTINE i_compute_pmat(psi_, p_psi, p_mat, iks)
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
@@ -99,16 +99,16 @@ CONTAINS
     CALL start_clock('e_compute_pmat')
     p_psi = (0.0_DP, 0.0_DP)
     IF (.NOT. lNonlocal) THEN
-      CALL e_momentum(psi_, p_psi, iks)
+      CALL i_momentum(psi_, p_psi, iks)
       CALL i_observ_pol(p_psi, p_mat)
     ELSE
-      CALL e_compute_p(p_psi, p_mat, iks)
+      CALL i_compute_p(p_psi, p_mat, iks)
     END IF
     CALL stop_clock('e_compute_pmat')
-  END SUBROUTINE e_compute_pmat
+  END SUBROUTINE i_compute_pmat
   ! ================================================== !
   !> Ref. PP/src/write_p_avg.f90
-  SUBROUTINE e_compute_p(p_psi, p_mat, iks)
+  SUBROUTINE i_compute_p(p_psi, p_mat, iks)
     USE kinds, ONLY: DP
     USE mp, ONLY: mp_sum
     USE mp_bands, ONLY: intra_bgrp_comm
@@ -160,7 +160,7 @@ CONTAINS
       !... \sum_G evc^H * ppsi
       p_psi(:, :, ipol) = ppsi
       IF (.NOT. lMomentum) THEN
-        CALL e_momentum_ipol(evc, p_psi(:, :, ipol), iks, ipol)
+        CALL i_momentum_ipol(evc, p_psi(:, :, ipol), iks, ipol)
         p_psi(:, :, ipol) = p_psi(:, :, ipol) - ppsi
       END IF
       CALL zgemm('C', 'N', nbnd, nbnd, ndim, za, evc(1, 1), SIZE(evc, 1), &
@@ -171,5 +171,5 @@ CONTAINS
     DEALLOCATE (ppsi_us)
     CALL mp_sum(p_mat, intra_bgrp_comm)
     CALL deallocate_bec_type(becp)
-  END SUBROUTINE e_compute_p
-END MODULE e_ppsi
+  END SUBROUTINE i_compute_p
+END MODULE i_ppsi

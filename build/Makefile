@@ -17,7 +17,7 @@ endef
 E_OBJS=$(call get_objs,$(E_LIB))
 I_OBJS=$(call get_objs,$(I_LIB))
 
-LIBS=e_lib.a i_lib.a
+LIBS=i_lib.a e_lib.a
 
 default: all
 all: e_lib.a i_lib.a build

@@ -3,11 +3,9 @@ PROGRAM i_berry
   USE constants, ONLY: RYTOEV
   USE mp, ONLY: mp_bcast, mp_sum, mp_barrier
   USE mp_global, ONLY: intra_image_comm
-  USE io_global, ONLY: ionode, ionode_id, stdout
-  USE e_wvfct, ONLY: get_evc, &
-                     nbnd, nks, npwx, npol, noncolin, &
-                     npw, ngk, evc
-  USE e_ppsi, ONLY: e_compute_ppsi, e_compute_pmat
+  USE io_global, ONLY: stdout
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, noncolin, evc
+  USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
                           E_cnt, &
@@ -25,7 +23,6 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::BC_mat(:, :, :) !< (n,m,b) <nk|BC|mk> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
-  REAL(DP), EXTERNAL::get_clock
   !
   !> init
   CALL e_env("i_berry")
@@ -44,12 +41,8 @@ PROGRAM i_berry
     ALLOCATE (Anti_mat(nbnd, nbnd, 3))
   END IF
   DO iks = 1, nks
-    npw = ngk(iks)
-    IF (MOD(iks, 25) == 1 .AND. ionode) &
-      WRITE (stdout, 9999) iks - 1, nks, get_clock('i_berry')
-    !
-    CALL get_evc(iks)
-    CALL e_compute_pmat(evc, p_psi, p_mat, iks)
+    CALL iks_start(iks, 'i_berry')
+    CALL i_compute_pmat(evc, p_psi, p_mat, iks)
 
     !... Ordinary
     IF (lberry) THEN
@@ -61,7 +54,7 @@ PROGRAM i_berry
         IF (lsda .AND. apol /= 3) CYCLE
         ! <u_nk| pS |u_mk>
         CALL i_spsi(evc, A_psi, apol, iks)
-        CALL e_compute_ppsi(A_psi, BC_psi, iks)
+        CALL i_compute_ppsi(A_psi, BC_psi, iks)
         CALL i_observ_pol(BC_psi, BC_mat)
         Anti_mat = BC_mat
 
@@ -81,8 +74,7 @@ PROGRAM i_berry
   !... Relativistic SLI
   ! TODO
 
-  IF (ionode) &
-    WRITE (stdout, 9999) nks, nks, get_clock('i_berry')
+  CALL print_iks(nks, 'i_berry')
 
   DEALLOCATE (evc, p_psi, p_mat)
   IF (lspin .OR. lorb .OR. lSLI) &
@@ -90,7 +82,7 @@ PROGRAM i_berry
 
   !> end
   CALL i_berry_fin()
-  CALL e_end_clock()
+  CALL i_fin()
   CALL i_berry_end_clock()
   CALL e_fin("i_berry", __DATE__, __TIME__)
   STOP

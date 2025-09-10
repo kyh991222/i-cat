@@ -39,7 +39,7 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
-    USE e_ppsi, ONLY: lMomentum, lNonlocal
+    USE i_ppsi, ONLY: lMomentum, lNonlocal
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
@@ -88,14 +88,14 @@ CONTAINS
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE io_global, ONLY: stdout
     USE klist, ONLY: nks
-    USE e_ppsi, ONLY: e_ppsi_msg
+    USE i_ppsi, ONLY: i_ppsi_msg
     IF (l2D) THEN
       WRITE (stdout, '(5X, A)') "2D mode is on."
       spol = 3
     ELSE
       spol = 1
     END IF
-    CALL e_ppsi_msg()
+    CALL i_ppsi_msg()
     ! convert eV to Ry
     eta = eta/RYTOEV
     IF (E_fermi == inf_real) THEN
@@ -303,7 +303,7 @@ CONTAINS
   END SUBROUTINE i_berry_fin
   SUBROUTINE i_berry_end_clock()
     USE io_global, ONLY: stdout
-    WRITE (stdout, '(/5x,"Called by e_ppsi:")')
+    WRITE (stdout, '(/5x,"Called by i_ppsi:")')
     CALL print_clock('e_compute_pmat')
     CALL print_clock('compute_ppsi')
     CALL print_clock('commutator_Hx_psi')

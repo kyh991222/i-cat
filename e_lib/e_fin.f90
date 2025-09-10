@@ -1,12 +1,3 @@
-SUBROUTINE e_end_clock()
-  USE io_global, ONLY: ionode
-  IMPLICIT NONE
-  CALL stop_clock('calculation')
-  IF (ionode) CALL i_read_mem_kb()
-  CALL print_clock_pw()
-  CALL print_clock('init')
-  CALL print_clock('calculation')
-END SUBROUTINE e_end_clock
 SUBROUTINE e_fin(code, date, time)
   USE environment, ONLY: environment_end
   USE io_global, ONLY: stdout

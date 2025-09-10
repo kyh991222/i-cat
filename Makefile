@@ -39,3 +39,7 @@ clean:
 	@$(call build)
 	- /bin/rm -f $(TOPDIR)/bin/ipard.x
 	- /bin/rm -rf ./bin
+	- /bin/rm -f src/*.mod src/*.if90
+	- /bin/rm -f i_lib/*.mod i_lib/*.i90
+	- /bin/rm -f e_lib/*.mod e_lib/*.i90
+	- /bin/rm -f build/*__genmod.f90
