@@ -9,11 +9,11 @@ CONTAINS
   SUBROUTINE e_ppsi_msg()
     USE io_files, ONLY: stdout
     IF (lMomentum .AND. lNonlocal) THEN
-      WRITE (stdout, '(5X,A,/)') 'pi include momentum and non-local terms'
+      WRITE (stdout, '(5X,A,/)') 'momentum pi: include momentum and non-local terms'
     ELSE IF (lMomentum) THEN
-      WRITE (stdout, '(5X,A,/)') 'pi include momentum term only'
+      WRITE (stdout, '(5X,A,/)') 'momentum pi: include momentum term only'
     ELSE IF (lNonlocal) THEN
-      WRITE (stdout, '(5X,A,/)') 'pi include non-local term only'
+      WRITE (stdout, '(5X,A,/)') 'momentum pi: include non-local term only'
     END IF
   END SUBROUTINE e_ppsi_msg
   ! ================================================== !
@@ -32,11 +32,9 @@ CONTAINS
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     INTEGER, INTENT(IN)::iks
     INTEGER:: ipol
-    CALL start_clock('e_momentum')
     DO ipol = 1, 3
       CALL e_momentum_ipol(psi_, p_psi(:, :, ipol), iks, ipol)
     END DO
-    CALL stop_clock('e_momentum')
   END SUBROUTINE e_momentum
   SUBROUTINE e_momentum_ipol(psi_, p_psi, iks, ipol)
     USE klist, ONLY: xk
@@ -76,7 +74,6 @@ CONTAINS
     TYPE(bec_type)::becp2
     COMPLEX(DP)::dpsi(npwx*npol, nbnd)
     !
-    CALL start_clock('e_nl_ppsi')
     CALL allocate_bec_type(nkb, nbnd, becp)
     CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
     CALL calbec(npw, vkb, psi_, becp, nbnd)
@@ -92,7 +89,6 @@ CONTAINS
     CALL deallocate_bec_type(becp2)
 
     CALL deallocate_bec_type(becp)
-    CALL stop_clock('e_nl_ppsi')
   END SUBROUTINE e_nl_ppsi
   ! ================================================== !
   SUBROUTINE e_compute_pmat(psi_, p_psi, p_mat, iks)
@@ -146,7 +142,9 @@ CONTAINS
     !
     p_mat = CMPLX(0._DP, 0._DP, kind=dp)
     DO ipol = 1, 3
+      CALL start_clock('compute_ppsi')
       CALL compute_ppsi(ppsi, ppsi_us, iks, ipol, nbnd, 1)
+      CALL stop_clock('compute_ppsi')
       !... \sum_G evc^H * ppsi_us * i/2(et_m - et_n)
       IF (okvan) THEN
         CALL zgemm('C', 'N', nbnd, nbnd, ndim, za, evc(1, 1), SIZE(evc, 1), &

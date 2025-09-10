@@ -9,7 +9,8 @@ PROGRAM i_berry
                      npw, ngk, evc
   USE e_ppsi, ONLY: e_compute_ppsi, e_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
-                          i_berry_fin, E_cnt, &
+                          i_berry_fin, i_berry_end_clock, &
+                          E_cnt, &
                           lberry, berry_kc, AHC, &
                           lspin, berryS_kc, SHC, &
                           lorb, berryL_kc, LHC, &
@@ -89,6 +90,8 @@ PROGRAM i_berry
 
   !> end
   CALL i_berry_fin()
+  CALL e_end_clock()
+  CALL i_berry_end_clock()
   CALL e_fin("i_berry", __DATE__, __TIME__)
   STOP
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
@@ -98,7 +101,7 @@ CONTAINS
   !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE i_const, ONLY: zi
-    USE i_berry_vars, ONLY: eps, eta, E_fermi, &
+    USE i_berry_vars, ONLY: eps, eta, spol, E_fermi, &
                             degauss, Emin_Ry, Emax_Ry
     USE wvfct, ONLY: et
     USE klist, ONLY: nkstot
@@ -114,6 +117,7 @@ CONTAINS
     REAL(DP)::berryO_nkc(3) !< Omega_nc (k)
     ! COMPLEX(DP)::QM_nkc(3) !< d_nc(k)
     !
+    CALL start_clock('i_berry_calc')
     DO ibnd = 1, nbnd
       !> calculate Omega_nm(k) using kubo formula
       et_i = et(ibnd, iks)
@@ -143,9 +147,10 @@ CONTAINS
       DO ie = 1, E_cnt
         dE = Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1) - et_i
         wg = wgauss(dE*degauss, -99)
-        AOHC(:, ie) = AOHC(:, ie) + berryO_nkc*wg
+        AOHC(spol:3, ie) = AOHC(spol:3, ie) + berryO_nkc(spol:3)*wg
       END DO
     END DO
+    CALL stop_clock('i_berry_calc')
   END SUBROUTINE i_berry_calc
   FUNCTION E2ie(energy) RESULT(ie)
     USE i_berry_vars, ONLY: Emin_Ry, Emax_Ry
