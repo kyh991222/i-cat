@@ -1,16 +1,21 @@
 PROGRAM i_simple
   USE kinds, ONLY: DP
   USE io_files, ONLY: stdout, ionode
+  USE mp, ONLY: mp_sum
+  USE mp_global, ONLY: inter_pool_comm, inter_bgrp_comm, intra_bgrp_comm
+  USE fft_base, ONLY: dfftp
   USE lsda_mod, ONLY: lsda
   USE wvfct, ONLY: et
+  USE cell_base, ONLY: omega
+  USE scf, ONLY: rho
+  USE klist, ONLY: nkstot
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock, &
-                           E_fermi, degauss, simple_spin
-  USE wvfct, ONLY: wg_ => wg
+                           lQE, E_fermi, degauss, simple_spin
   IMPLICIT NONE
   REAL(DP), EXTERNAL::get_clock
-  INTEGER::iks, apol, ibnd
+  INTEGER::iks, apol, ibnd, iir
   COMPLEX(DP), ALLOCATABLE::O_psi(:, :) !< (G,n) O_a|c_nk(G)> (O: Operator)
   COMPLEX(DP), ALLOCATABLE::O_mat(:) !< (n,m) <nk|O_a|mk>
   REAL(DP)::wg
@@ -26,23 +31,41 @@ PROGRAM i_simple
   !> calc
   ALLOCATE (O_psi(npwx*npol, nbnd))
   ALLOCATE (O_mat(nbnd))
+  IF (lQE) rho%of_r = 0.0_DP
   DO iks = 1, nks
     CALL iks_start(iks, 'i_simple')
 
     !... Spin
-    DO apol = 1, 3
-      IF (lsda .AND. apol /= 3) CYCLE
-      CALL i_spsi(evc, O_psi, apol, iks)
-      CALL i_observ_diag(evc, O_psi, O_mat)
+    IF (lQE) THEN
+      CALL e_calc_rho_r_k(evc, iks, E_fermi, degauss)
+    ELSE
+      DO apol = 1, 3
+        IF (lsda .AND. apol /= 3) CYCLE
+        CALL i_spsi(evc, O_psi, apol, iks)
+        CALL i_observ_diag(evc, O_psi, O_mat)
 
-      DO ibnd = 1, nbnd
-        ! wg = wgauss((et(ibnd, iks) - E_fermi)*degauss, -99)
-        wg = wg_(ibnd, iks)
-        simple_spin(apol) = simple_spin(apol) + wg*DBLE(O_mat(ibnd))
+        DO ibnd = 1, nbnd
+          wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)/nkstot
+          simple_spin(apol) = simple_spin(apol) + wg*DBLE(O_mat(ibnd))
+        END DO
       END DO
-    END DO
+    END IF
   END DO
   CALL print_iks(nks, 'i_simple')
+
+  IF (lQE) THEN
+    CALL mp_sum(rho%of_r, inter_pool_comm)
+    CALL e_calc_rho_g()
+    DO iir = 1, dfftp%nnr
+      simple_spin(1) = simple_spin(1) + rho%of_r(iir, 2)
+      simple_spin(2) = simple_spin(2) + rho%of_r(iir, 3)
+      simple_spin(3) = simple_spin(3) + rho%of_r(iir, 4)
+    END DO
+    simple_spin = simple_spin*omega/(dfftp%nr1*dfftp%nr2*dfftp%nr3)
+    CALL mp_sum(simple_spin, intra_bgrp_comm)
+  ELSE
+    CALL mp_sum(simple_spin, inter_pool_comm)
+  END IF
 
   !> end
   CALL i_simple_fin()
@@ -52,6 +75,4 @@ PROGRAM i_simple
   STOP
 
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
-CONTAINS
-
 END PROGRAM i_simple

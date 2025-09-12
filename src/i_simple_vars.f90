@@ -2,6 +2,7 @@ MODULE i_simple_vars
   USE kinds, ONLY: DP
   USE i_const, ONLY: inf_real
   IMPLICIT NONE
+  LOGICAL::lQE = .FALSE. !< use QE form
   REAL(DP), PRIVATE::temperature = 0.0_DP
   REAL(DP)::degauss
   REAL(DP)::E_fermi = inf_real
@@ -16,7 +17,7 @@ CONTAINS
     USE read_namelists_module, ONLY: check_namelist_read
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
-    NAMELIST /icat_simple/ prefix, outdir, E_fermi, temperature
+    NAMELIST /icat_simple/ prefix, outdir, lQE, E_fermi, temperature
     ! read
     CALL e_open_stdin()
     IF (ionode) READ (qestdin, icat_simple, IOSTAT=ios)
@@ -25,6 +26,7 @@ CONTAINS
     ! bcast
     CALL mp_bcast(prefix, ionode_id, intra_image_comm)
     CALL mp_bcast(outdir, ionode_id, intra_image_comm)
+    CALL mp_bcast(lQE, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     ! read file
@@ -59,11 +61,8 @@ CONTAINS
   END SUBROUTINE i_simple_setup
   ! ================================================== !
   SUBROUTINE i_simple_fin()
-    USE mp, ONLY: mp_sum
-    USE mp_global, ONLY: inter_pool_comm
     USE io_files, ONLY: stdout
     INTEGER::idx
-    CALL mp_sum(simple_spin, inter_pool_comm)
     WRITE (stdout, '(5X, A, 3F15.6)') 'Simple Spin:', (simple_spin(idx), idx=1, 3)
   END SUBROUTINE i_simple_fin
   ! ================================================== !
