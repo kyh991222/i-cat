@@ -59,8 +59,11 @@ CONTAINS
   END SUBROUTINE i_simple_setup
   ! ================================================== !
   SUBROUTINE i_simple_fin()
+    USE mp, ONLY: mp_sum
+    USE mp_global, ONLY: inter_pool_comm
     USE io_files, ONLY: stdout
     INTEGER::idx
+    CALL mp_sum(simple_spin, inter_pool_comm)
     WRITE (stdout, '(5X, A, 3F15.6)') 'Simple Spin:', (simple_spin(idx), idx=1, 3)
   END SUBROUTINE i_simple_fin
   ! ================================================== !
