@@ -38,6 +38,7 @@ SUBROUTINE i_observ_diag(apsi, bpsi, observ)
   COMPLEX(DP), INTENT(OUT) :: observ(nbnd)
   INTEGER::ibnd, ipw
   !
+  observ = 0.0_DP
   DO ibnd = 1, nbnd
     DO ipw = 1, npw
       observ(ibnd) = observ(ibnd) + CONJG(apsi(ipw, ibnd))*bpsi(ipw, ibnd)
