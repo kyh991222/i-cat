@@ -3,6 +3,7 @@ MODULE i_simple_vars
   USE i_const, ONLY: inf_real
   IMPLICIT NONE
   LOGICAL::lQE = .FALSE. !< use QE form
+  LOGICAL::lUS = .TRUE. !< use USPP correction
   REAL(DP), PRIVATE::temperature = 0.0_DP
   REAL(DP)::degauss
   REAL(DP)::E_fermi = inf_real
@@ -17,7 +18,7 @@ CONTAINS
     USE read_namelists_module, ONLY: check_namelist_read
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
-    NAMELIST /icat_simple/ prefix, outdir, lQE, E_fermi, temperature
+    NAMELIST /icat_simple/ prefix, outdir, lQE, lUS, E_fermi, temperature
     ! read
     CALL e_open_stdin()
     IF (ionode) READ (qestdin, icat_simple, IOSTAT=ios)
@@ -27,6 +28,7 @@ CONTAINS
     CALL mp_bcast(prefix, ionode_id, intra_image_comm)
     CALL mp_bcast(outdir, ionode_id, intra_image_comm)
     CALL mp_bcast(lQE, ionode_id, intra_image_comm)
+    CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     ! read file
@@ -39,9 +41,15 @@ CONTAINS
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE io_global, ONLY: stdout
     USE klist, ONLY: nks
+    USE uspp, ONLY: okvan
     USE i_ppsi, ONLY: i_ppsi_msg
     !
     CALL i_ppsi_msg()
+    !
+    IF ((.NOT. lUS) .AND. okvan) THEN
+      WRITE (stdout, '(5X, A,/)') "Warning: USPP correction is off."
+      okvan = .FALSE.
+    END IF
     !
     IF (E_fermi == inf_real) THEN
       WRITE (stdout, '(5X, A)') "Fermi Energy not given from input."
