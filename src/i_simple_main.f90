@@ -13,6 +13,10 @@ PROGRAM i_simple
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock, &
                            lQE, E_fermi, degauss, simple_spin
+  USE uspp, ONLY: okvan, nkb, becsum
+  USE uspp_param, ONLY: nhm
+  USE becmod, ONLY: allocate_bec_type, deallocate_bec_type, &
+                    becp
   IMPLICIT NONE
   REAL(DP), EXTERNAL::get_clock
   INTEGER::iks, apol, ibnd, iir
@@ -33,7 +37,13 @@ PROGRAM i_simple
   ALLOCATE (O_mat(nbnd))
   IF (.NOT. (lsda .OR. noncolin)) &
     CALL errore("i_simple", "Given spinless is not proper for spin.", 1)
-  IF (lQE) rho%of_r = 0.0_DP
+
+  IF (lQE) THEN
+    IF (okvan) CALL allocate_bec_type(nkb, nbnd, becp, intra_bgrp_comm)
+    IF (nhm > 0) becsum(:, :, :) = 0.D0
+    rho%of_r = 0.0_DP
+  END IF
+
   DO iks = 1, nks
     CALL iks_start(iks, 'i_simple')
 
@@ -57,6 +67,8 @@ PROGRAM i_simple
 
   IF (lQE) THEN
     CALL mp_sum(rho%of_r, inter_pool_comm)
+    CALL mp_sum(becsum, inter_pool_comm)
+    IF (okvan) CALL deallocate_bec_type(becp)
     CALL e_calc_rho_g()
     IF (lsda) THEN
       DO iir = 1, dfftp%nnr
