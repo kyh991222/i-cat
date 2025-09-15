@@ -13,39 +13,52 @@ MODULE i_berry_vars
   REAL(DP), PRIVATE::E_min, E_max
   REAL(DP)::Emin_Ry, Emax_Ry
   INTEGER::E_cnt = 0
+
   LOGICAL::l2D = .FALSE. !< ignore x&y components for 2D system
   INTEGER::spol !< starting direction for 2D system
+
+  LOGICAL::lwrite_bcnk = .FALSE. !< print berry curvature at each k-point and band
+  INTEGER, PRIVATE::iubcnk(10) = (/290, 291, 292, 293, 294, 295, 296, 297, 298, 299/)
+  INTEGER::apol
+  INTEGER, PRIVATE::current_berry = 0
+  !< for iubcnk factor. \
+  !< 1: ordinary, 2: spin, 3: orbital, 4: relativistic SLI
   !... ordinary
   LOGICAL::lberry = .FALSE.
   REAL(DP), ALLOCATABLE::berry_kc(:, :) !< (c,k) Omega_c(k)
   REAL(DP), ALLOCATABLE::AHC(:, :) !< (c,E) sigma_c(E)
+  REAL(DP):: berry_factor, AHC_factor
   !... spin
   LOGICAL::lspin = .FALSE.
   REAL(DP), ALLOCATABLE::berryS_kc(:, :, :) !< (alpha,c,k) Omega_c^S,alpha(k)
   REAL(DP), ALLOCATABLE::SHC(:, :, :) !< (alpha,c,E) sigma_c^S,alpha(E)
+  REAL(DP):: berryS_factor, SHC_factor
   !... orbital
   LOGICAL::lorb = .FALSE.
   REAL(DP), ALLOCATABLE::berryL_kc(:, :, :) !< (alpha,c,k) Omega_c^L,alpha(k)
   REAL(DP), ALLOCATABLE::LHC(:, :, :) !< (alpha,c,E) sigma_c^L,alpha(E)
+  REAL(DP):: berryL_factor, LHC_factor
   !... relativistic SLI
   LOGICAL::lSLI = .FALSE.
   REAL(DP), ALLOCATABLE::berryR_kc(:, :, :) !< (alpha,c,k) Omega_c^Lambda,alpha(k)
   REAL(DP), ALLOCATABLE::RHC(:, :, :) !< (alpha,c,E) sigma_c^Lambda,alpha(E)
+  REAL(DP):: berryR_factor, RHC_factor
 CONTAINS
   SUBROUTINE i_berry_init()
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
     USE io_files, ONLY: prefix_ => prefix, tmp_dir
-    USE io_global, ONLY: ionode, ionode_id, qestdin
+    USE io_global, ONLY: ionode, ionode_id, qestdin, stdout
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
-    USE i_ppsi, ONLY: lMomentum, lNonlocal
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_msg
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
       l2D, lMomentum, lNonlocal, & !< velocity operator
+      lwrite_bcnk, &
       lberry, lspin, lorb, lSLI !< etc.
     ! read
     CALL e_open_stdin()
@@ -62,6 +75,7 @@ CONTAINS
     CALL mp_bcast(E_max, ionode_id, intra_image_comm)
     CALL mp_bcast(E_cnt, ionode_id, intra_image_comm)
     CALL mp_bcast(l2D, ionode_id, intra_image_comm)
+    CALL mp_bcast(lwrite_bcnk, ionode_id, intra_image_comm)
     CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
     CALL mp_bcast(lNonlocal, ionode_id, intra_image_comm)
     CALL mp_bcast(lberry, ionode_id, intra_image_comm)
@@ -78,17 +92,6 @@ CONTAINS
                   "At least one of lMomentum, lNonlocal must be .TRUE.", &
                   1)
 
-    ! read file
-    tmp_dir = trimcheck(outdir)
-    prefix_ = TRIM(prefix)
-    CALL i_read_file_qe()
-  END SUBROUTINE i_berry_init
-  !
-  SUBROUTINE i_berry_setup()
-    USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
-    USE io_global, ONLY: stdout
-    USE klist, ONLY: nks
-    USE i_ppsi, ONLY: i_ppsi_msg
     IF (l2D) THEN
       WRITE (stdout, '(5X, A)') "2D mode is on."
       spol = 3
@@ -96,6 +99,24 @@ CONTAINS
       spol = 1
     END IF
     CALL i_ppsi_msg()
+
+    ! read file
+    tmp_dir = trimcheck(outdir)
+    prefix_ = TRIM(prefix)
+    CALL i_read_file_qe()
+  END SUBROUTINE i_berry_init
+  ! ================================================== !
+  SUBROUTINE i_berry_setup()
+    USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
+    USE io_global, ONLY: stdout
+    USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
+                         ELECTRON_SI, H_PLANCK_SI, tpi
+    USE klist, ONLY: nks, xk, nkstot
+    USE cell_base, ONLY: omega, at, alat
+    USE i_const, ONLY: m_inv, e
+    REAL(DP)::BC_const, BC_conversion
+    REAL(DP)::HC_const, HC_conversion
+    REAL(DP)::area_xy !< cell Area for 2D system
     ! convert eV to Ry
     eta = eta/RYTOEV
     IF (E_fermi == inf_real) THEN
@@ -117,96 +138,102 @@ CONTAINS
       Emin_Ry = E_min/RYTOEV + E_fermi
       Emax_Ry = E_max/RYTOEV + E_fermi
     END IF
+    !... Ordinary
     IF (lberry) THEN
       ALLOCATE (berry_kc(3, nks))
       berry_kc = 0.0_DP
-      ALLOCATE (AHC(3, E_cnt))
-      AHC = 0.0_DP
+      BC_const = (m_inv**2) !< v=p/m
+      BC_conversion = (BOHR_RADIUS_ANGS**2)
+      berry_factor = BC_const*BC_conversion
+      CALL i_bcnk_init(1)
+      IF (E_cnt /= 0) THEN
+        ALLOCATE (AHC(3, E_cnt))
+        AHC = 0.0_DP
+        IF (l2D) THEN
+          area_xy = alat*alat*ABS(at(1, 1)*at(2, 2) - at(1, 2)*at(2, 1))
+          HC_const = BC_const/(area_xy)/nkstot*tpi
+          HC_conversion = 1
+        ELSE
+          HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
+                     *BC_const/omega/nkstot
+          HC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
+        END IF
+        AHC_factor = HC_const*HC_conversion
+      END IF
     END IF
+    !... Spin
     IF (lspin) THEN
       ALLOCATE (berryS_kc(3, 3, nks))
       berryS_kc = 0.0_DP
-      ALLOCATE (SHC(3, 3, E_cnt))
-      SHC = 0.0_DP
+      BC_const = (m_inv**2)/2 !< v=p/m & s=(hbar/2)sigma
+      BC_conversion = (BOHR_RADIUS_ANGS**2)
+      berryS_factor = BC_const*BC_conversion
+      CALL i_bcnk_init(2)
+      IF (E_cnt /= 0) THEN
+        ALLOCATE (SHC(3, 3, E_cnt))
+        SHC = 0.0_DP
+        HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
+                   *BC_const/omega/nkstot
+        HC_conversion = 1.0_DP/BOHR_RADIUS_CM
+        SHC_factor = HC_const*HC_conversion
+      END IF
     END IF
+    !... Orbital
     IF (lorb) THEN
       ALLOCATE (berryL_kc(3, 3, nks))
       berryL_kc = 0.0_DP
+      CALL i_bcnk_init(3)
       ALLOCATE (LHC(3, 3, E_cnt))
       LHC = 0.0_DP
     END IF
+    !... Relativistic SLI
     IF (lSLI) THEN
       ALLOCATE (berryR_kc(3, 3, nks))
       berryR_kc = 0.0_DP
+      CALL i_bcnk_init(4)
       ALLOCATE (RHC(3, 3, E_cnt))
       RHC = 0.0_DP
     END IF
   END SUBROUTINE i_berry_setup
-  !
+  ! ================================================== !
   SUBROUTINE i_berry_fin()
-    USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
-                         ELECTRON_SI, H_PLANCK_SI, tpi
-    USE i_const, ONLY: m_inv, e
-    USE klist, ONLY: xk, nkstot
-    USE cell_base, ONLY: omega, at, alat
-    USE e_wvfct, ONLY: nks
     USE noncollin_module, ONLY: noncolin
-    REAL(DP)::BC_const, BC_conversion
-    REAL(DP)::HC_const, HC_conversion
-    REAL(DP)::area_xy !< cell Area for 2D system
-    REAL(DP)::conversion_factor
     !
     CALL i_write_klist(203, 'klist.dat')
     !... Ordinary
     IF (lberry) THEN
-      BC_const = (m_inv**2) !< v=p/m
-      BC_conversion = (BOHR_RADIUS_ANGS**2)
-      berry_kc = berry_kc*BC_const*BC_conversion
+      berry_kc = berry_kc*berry_factor
       CALL i_write_Berry('', berry_kc, 'Angstrom^2')
       IF (E_cnt /= 0) THEN
-        IF (l2D) THEN
-          !... Chern
-          area_xy = alat*alat*ABS(at(1, 1)*at(2, 2) - at(1, 2)*at(2, 1))
-          HC_const = BC_const/(area_xy)/nkstot*tpi
-          HC_conversion = 1
-          AHC = AHC*HC_const*HC_conversion
+        AHC = AHC*AHC_factor
+        IF (l2D) THEN !> Chern
           CALL i_write_HC('Chern', AHC)
-        ELSE
-          !... AHC
-          HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
-                     *BC_const/omega/nkstot
-          HC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
-          AHC = AHC*HC_const*HC_conversion
+        ELSE !> AHC
           CALL i_write_HC('ahc', AHC, 'S/cm')
         END IF
+        DEALLOCATE (AHC)
       END IF
       DEALLOCATE (berry_kc)
-      DEALLOCATE (AHC)
     END IF
 
     !... Spin
     IF (lspin) THEN
-      BC_const = (m_inv**2)/2 !< v=p/m & s=(hbar/2)sigma
-      BC_conversion = (BOHR_RADIUS_ANGS**2)
-      berryS_kc = berryS_kc*BC_const*BC_conversion
+      berryS_kc = berryS_kc*berryS_factor
       IF (noncolin) THEN
         CALL i_write_Berry('Sx_hc', berryS_kc(1, :, :), '(hbar)(Angstrom^2)')
         CALL i_write_Berry('Sy_hc', berryS_kc(2, :, :), '(hbar)(Angstrom^2)')
       END IF
       CALL i_write_Berry('Sz_hc', berryS_kc(3, :, :), '(hbar)(Angstrom^2)')
       IF (E_cnt /= 0) THEN
-        HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
-                   *BC_const/omega/nkstot
-        HC_conversion = 1.0_DP/BOHR_RADIUS_CM
-        SHC = SHC*HC_const*HC_conversion
+        SHC = SHC*berryS_factor
         IF (noncolin) THEN
           CALL i_write_HC('Sx_', SHC(1, :, :), '(hbar/e)(S/cm)')
           CALL i_write_HC('Sy_', SHC(2, :, :), '(hbar/e)(S/cm)')
         END IF
         CALL i_write_HC('Sz_', SHC(3, :, :), '(hbar/e)(S/cm)')
+        DEALLOCATE (SHC)
       END IF
       DEALLOCATE (berryS_kc)
-      DEALLOCATE (SHC)
     END IF
 
     !... Orbital
@@ -214,19 +241,21 @@ CONTAINS
     !... relativistic SLI
     ! TODO
   CONTAINS
-    SUBROUTINE i_write_Berry(prefix, data_bc, unit)
+    SUBROUTINE i_write_Berry(prefix, data_bc, units)
       USE mp, ONLY: mp_bcast
       USE mp_images, ONLY: intra_image_comm
       USE io_files, ONLY: ionode, ionode_id
+      USE klist, ONLY: nks, nkstot
       CHARACTER(LEN=*), INTENT(IN)::prefix
       REAL(DP), INTENT(IN)::data_bc(3, nks)
-      CHARACTER(LEN=*), INTENT(IN)::unit
+      CHARACTER(LEN=*), INTENT(IN)::units
       !
       INTEGER::iks, ios
       REAL(DP), ALLOCATABLE::berry_collect(:, :)
       INTEGER, PARAMETER::iuBerry = 204
       CHARACTER(LEN=*), PARAMETER::fnBerry = 'berry.dat'
       !
+      CALL i_bcnk_fin()
       ALLOCATE (berry_collect(3, nkstot))
       CALL poolcollect(3, nks, data_bc, nkstot, berry_collect)
       !
@@ -239,7 +268,7 @@ CONTAINS
         RETURN
       END IF
       !
-      WRITE (iuBerry, 1997) unit
+      WRITE (iuBerry, 1997) units
       WRITE (iuBerry, 1998) "iks", "Omega_x", "Omega_y", "Omega_z "
       DO iks = 1, nkstot
         WRITE (iuBerry, 2000) iks, berry_collect(1:3, iks)
@@ -248,18 +277,18 @@ CONTAINS
       DEALLOCATE (berry_collect)
       !
 1997  FORMAT("# Unit: ", (A))
-1998  FORMAT("#", 4(A13, ","))
+1998  FORMAT("#", 9999(A13, ","))
 2000  FORMAT(1X, I13, 6(1X, E13.6))
     END SUBROUTINE i_write_Berry
     !
-    SUBROUTINE i_write_HC(prefix, data_hc, unit)
+    SUBROUTINE i_write_HC(prefix, data_hc, units)
       USE mp, ONLY: mp_sum, mp_bcast
       USE mp_images, ONLY: intra_image_comm
       USE mp_pools, ONLY: inter_pool_comm
       USE io_files, ONLY: ionode, ionode_id
       CHARACTER(LEN=*), INTENT(IN)::prefix
       REAL(DP), INTENT(INOUT)::data_hc(3, E_cnt)
-      CHARACTER(LEN=*), INTENT(IN), OPTIONAL::unit
+      CHARACTER(LEN=*), INTENT(IN), OPTIONAL::units
       !
       INTEGER::ie, ios
       REAL(DP)::energy
@@ -275,8 +304,8 @@ CONTAINS
       CALL errore('i_berry_fin', 'Problem opening '//prefix//fnAHC, ios)
       IF (.NOT. ionode) RETURN
       !
-      IF (PRESENT(unit)) &
-        WRITE (iuHC, 1997) unit
+      IF (PRESENT(units)) &
+        WRITE (iuHC, 1997) units
       IF (l2D) THEN
         WRITE (iuHC, 1998) "E-Ef(eV)", "Chern"
       ELSE
@@ -297,10 +326,79 @@ CONTAINS
       CLOSE (iuHC)
       !
 1997  FORMAT("# Unit: ", (A))
-1998  FORMAT("#", 4(A13, ","))
-2001  FORMAT(1X, E13.6, 6(1X, E13.6))
+1998  FORMAT("#", 9999(A13, ","))
+2001  FORMAT(9(1X, E13.6))
     END SUBROUTINE i_write_HC
   END SUBROUTINE i_berry_fin
+  ! ================================================== !
+  SUBROUTINE i_bcnk_init(current_berry_)
+    USE mp_pools, ONLY: me_pool
+    INTEGER, INTENT(IN)::current_berry_
+    INTEGER::idx, jdx
+    CHARACTER(LEN=1)::ccal(3) = (/'S', 'L', 'O'/)
+    CHARACTER(LEN=1)::cpol(3) = (/'x', 'y', 'z'/)
+    CHARACTER(len=10)::postfix
+    IF (.NOT. lwrite_bcnk) RETURN
+    current_berry = current_berry_
+    IF (current_berry == 1) THEN
+      WRITE (postfix, '("_",I0)') me_pool
+      OPEN (iubcnk(1), file='bcnk_'//TRIM(postfix)//'.dat', &
+            status='replace', action='write')
+      WRITE (iubcnk(1), 1997) "Angstrom^2"
+      WRITE (iubcnk(1), 1998) "ibnd", "iks", "Omega_x", "Omega_y", "Omega_z"
+    ELSE
+      DO idx = 1, 3
+        WRITE (postfix, '("_",A,A,"_",I0)') ccal(current_berry - 1), &
+          cpol(idx), me_pool
+        jdx = (current_berry - 2)*3 + idx + 1
+        OPEN (iubcnk(jdx), &
+              file='bcnk'//TRIM(postfix)//'.dat', &
+              status='replace', action='write')
+        WRITE (iubcnk(jdx), 1997) "(hbar)(Angstrom^2)"
+        WRITE (iubcnk(jdx), 1998) "ibnd", "iks", "Omega_x", "Omega_y", "Omega_z"
+      END DO
+    END IF
+1997 FORMAT("# Unit: ", (A))
+1998 FORMAT("#", 9999(A13, ","))
+  END SUBROUTINE i_bcnk_init
+  ! ================================================== !
+  SUBROUTINE i_bcnk_fin()
+    INTEGER::idx
+    LOGICAL::ios
+    IF (.NOT. lwrite_bcnk) RETURN
+    DO idx = 1, 10
+      INQUIRE (iubcnk(idx), opened=ios)
+      IF (ios) CLOSE (iubcnk(idx))
+    END DO
+  END SUBROUTINE i_bcnk_fin
+  ! ================================================== !
+  SUBROUTINE i_bcnk_write(bc_nk, iks, ibnd)
+    REAL(DP), INTENT(IN) :: bc_nk(3)
+    INTEGER, INTENT(IN) :: iks, ibnd
+    INTEGER::idx
+    !
+    IF (.NOT. lwrite_bcnk) RETURN
+    !
+    SELECT CASE (current_berry)
+    CASE (1)
+      WRITE (iubcnk(1), 2002) iks, ibnd, &
+        (bc_nk(idx)*berry_factor, idx=1, 3)
+    CASE (2)
+      WRITE (iubcnk(apol), 2002) iks, ibnd, &
+        (bc_nk(idx)*berryS_factor, idx=1, 3)
+    CASE (3)
+      WRITE (iubcnk(apol), 2002) iks, ibnd, &
+        (bc_nk(idx)*berryL_factor, idx=1, 3)
+    CASE (4)
+      WRITE (iubcnk(apol), 2002) iks, ibnd, &
+        (bc_nk(idx)*berryR_factor, idx=1, 3)
+    CASE default
+      CALL errore('i_bcnk_write', 'invalid current_bcnk', 1)
+    END SELECT
+    !
+2002 FORMAT(2(1X, I13), 9(1X, E13.6))
+  END SUBROUTINE i_bcnk_write
+  ! ================================================== !
   SUBROUTINE i_berry_end_clock()
     USE io_global, ONLY: stdout
     WRITE (stdout, '(/5x,"Called by i_ppsi:")')

@@ -8,7 +8,7 @@ PROGRAM i_berry
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
-                          E_cnt, &
+                          E_cnt, apol, &
                           lberry, berry_kc, AHC, &
                           lspin, berryS_kc, SHC, &
                           lorb, berryL_kc, LHC, &
@@ -16,7 +16,7 @@ PROGRAM i_berry
   USE lsda_mod, ONLY: lsda
   USE wvfct, ONLY: et
   IMPLICIT NONE
-  INTEGER:: iks, apol
+  INTEGER:: iks
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
@@ -70,9 +70,13 @@ PROGRAM i_berry
     END IF
   END DO
   !... Orbital
-  ! TODO
+  IF (lorb) THEN
+    ! TODO
+  END IF
   !... Relativistic SLI
-  ! TODO
+  IF (lSLI) THEN
+    ! TODO
+  END IF
 
   CALL print_iks(nks, 'i_berry')
 
@@ -94,7 +98,8 @@ CONTAINS
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE i_const, ONLY: zi
     USE i_berry_vars, ONLY: eps, eta, spol, E_fermi, &
-                            degauss, Emin_Ry, Emax_Ry
+                            degauss, Emin_Ry, Emax_Ry, &
+                            i_bcnk_write
     USE wvfct, ONLY: et
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
@@ -131,6 +136,7 @@ CONTAINS
         END IF
       END DO
       !> calculate Omega_n(k) using kubo formula
+      CALL i_bcnk_write(berryO_nkc, iks, ibnd)
       IF (et_i < E_fermi) THEN
         berryO_kc(:) = berryO_kc(:) + berryO_nkc(:)
       END IF
