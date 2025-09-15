@@ -332,7 +332,7 @@ CONTAINS
   END SUBROUTINE i_berry_fin
   ! ================================================== !
   SUBROUTINE i_bcnk_init(current_berry_)
-    USE mp_pools, ONLY: me_pool
+    USE mp_pools, ONLY: my_pool_id
     INTEGER, INTENT(IN)::current_berry_
     INTEGER::idx, jdx
     CHARACTER(LEN=1)::ccal(3) = (/'S', 'L', 'O'/)
@@ -341,7 +341,7 @@ CONTAINS
     IF (.NOT. lwrite_bcnk) RETURN
     current_berry = current_berry_
     IF (current_berry == 1) THEN
-      WRITE (postfix, '("_",I0)') me_pool
+      WRITE (postfix, '("_",I0)') my_pool_id
       OPEN (iubcnk(1), file='bcnk_'//TRIM(postfix)//'.dat', &
             status='replace', action='write')
       WRITE (iubcnk(1), 1997) "Angstrom^2"
@@ -349,7 +349,7 @@ CONTAINS
     ELSE
       DO idx = 1, 3
         WRITE (postfix, '("_",A,A,"_",I0)') ccal(current_berry - 1), &
-          cpol(idx), me_pool
+          cpol(idx), my_pool_id
         jdx = (current_berry - 2)*3 + idx + 1
         OPEN (iubcnk(jdx), &
               file='bcnk'//TRIM(postfix)//'.dat', &
@@ -373,24 +373,28 @@ CONTAINS
   END SUBROUTINE i_bcnk_fin
   ! ================================================== !
   SUBROUTINE i_bcnk_write(bc_nk, iks, ibnd)
+    USE klist, ONLY: nkstot
     REAL(DP), INTENT(IN) :: bc_nk(3)
     INTEGER, INTENT(IN) :: iks, ibnd
-    INTEGER::idx
+    INTEGER::idx, jdx, global_iks
+    INTEGER, EXTERNAL :: global_kpoint_index
     !
+    global_iks = global_kpoint_index(nkstot, iks)
     IF (.NOT. lwrite_bcnk) RETURN
     !
+    jdx = (current_berry - 2)*3 + apol + 1
     SELECT CASE (current_berry)
     CASE (1)
-      WRITE (iubcnk(1), 2002) iks, ibnd, &
+      WRITE (iubcnk(1), 2002) ibnd, global_iks, &
         (bc_nk(idx)*berry_factor, idx=1, 3)
     CASE (2)
-      WRITE (iubcnk(apol), 2002) iks, ibnd, &
+      WRITE (iubcnk(jdx), 2002) ibnd, global_iks, &
         (bc_nk(idx)*berryS_factor, idx=1, 3)
     CASE (3)
-      WRITE (iubcnk(apol), 2002) iks, ibnd, &
+      WRITE (iubcnk(jdx), 2002) ibnd, global_iks, &
         (bc_nk(idx)*berryL_factor, idx=1, 3)
     CASE (4)
-      WRITE (iubcnk(apol), 2002) iks, ibnd, &
+      WRITE (iubcnk(jdx), 2002) ibnd, global_iks, &
         (bc_nk(idx)*berryR_factor, idx=1, 3)
     CASE default
       CALL errore('i_bcnk_write', 'invalid current_bcnk', 1)
