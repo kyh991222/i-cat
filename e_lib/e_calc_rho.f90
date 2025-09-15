@@ -22,17 +22,13 @@ SUBROUTINE e_calc_rho_r_k(psi_, iks, E_fermi, degauss)
   USE fft_wave, ONLY: wave_g2r
   USE fft_base, ONLY: dffts
   USE wavefunctions, ONLY: psic, psic_nc
-  USE klist, ONLY: igk_k, nkstot, xk
+  USE klist, ONLY: igk_k
   USE wvfct, ONLY: et
   USE scf, ONLY: rho
   USE cell_base, ONLY: omega
   USE lsda_mod, ONLY: current_spin
-  USE uspp, ONLY: nkb, okvan, vkb
-  USE uspp_init, ONLY: init_us_2
   USE e_wvfct, ONLY: nks, nbnd, npwx, npw, npol, noncolin
   !
-  USE wvfct, ONLY: wg_ => wg
-  USE klist, ONLY: degauss_ => degauss
   USE klist, ONLY: wk
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
@@ -42,9 +38,6 @@ SUBROUTINE e_calc_rho_r_k(psi_, iks, E_fermi, degauss)
   COMPLEX(DP)::tmp_psi
   REAL(DP), EXTERNAL::wgauss
   REAL(DP)::wg(nbnd)
-  !
-  IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
-  IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
   !
   DO ibnd = 1, nbnd
     wg(ibnd) = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)/omega

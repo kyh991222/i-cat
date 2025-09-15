@@ -8,12 +8,15 @@ PROGRAM i_simple
   USE wvfct, ONLY: et
   USE cell_base, ONLY: omega
   USE scf, ONLY: rho
-  USE klist, ONLY: nkstot
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc, lsda, noncolin
+  USE klist, ONLY: wk, xk
+  USE lsda_mod, ONLY: current_spin
+  USE e_wvfct, ONLY: nbnd, nks, npw, npwx, npol, evc, lsda, &
+                     igk_k, noncolin
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock, &
                            lQE, E_fermi, degauss, simple_spin
-  USE uspp, ONLY: okvan, nkb, becsum
+  USE uspp, ONLY: okvan, nkb, becsum, vkb
+  USE uspp_init, ONLY: init_us_2
   USE uspp_param, ONLY: nhm
   USE becmod, ONLY: allocate_bec_type, deallocate_bec_type, &
                     becp
@@ -39,14 +42,17 @@ PROGRAM i_simple
     CALL errore("i_simple", "Given spinless is not proper for spin.", 1)
 
   IF (lQE) THEN
-    IF (okvan) CALL allocate_bec_type(nkb, nbnd, becp, intra_bgrp_comm)
-    IF (nhm > 0) becsum(:, :, :) = 0.D0
     rho%of_r = 0.0_DP
   END IF
+  IF (okvan) CALL allocate_bec_type(nkb, nbnd, becp, intra_bgrp_comm)
+  IF (nhm > 0) becsum(:, :, :) = 0.D0
 
   DO iks = 1, nks
     CALL iks_start(iks, 'i_simple')
 
+    IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
+    IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
+    !
     !... Spin
     IF (lQE) THEN
       CALL e_calc_rho_r_k(evc, iks, E_fermi, degauss)
@@ -57,7 +63,7 @@ PROGRAM i_simple
         CALL i_observ_diag(evc, O_psi, O_mat)
 
         DO ibnd = 1, nbnd
-          wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)/nkstot
+          wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)
           simple_spin(apol) = simple_spin(apol) + wg*DBLE(O_mat(ibnd))
         END DO
       END DO
@@ -65,10 +71,10 @@ PROGRAM i_simple
   END DO
   CALL print_iks(nks, 'i_simple')
 
+  CALL mp_sum(becsum, inter_pool_comm)
+  IF (okvan) CALL deallocate_bec_type(becp)
   IF (lQE) THEN
     CALL mp_sum(rho%of_r, inter_pool_comm)
-    CALL mp_sum(becsum, inter_pool_comm)
-    IF (okvan) CALL deallocate_bec_type(becp)
     CALL e_calc_rho_g()
     IF (lsda) THEN
       DO iir = 1, dfftp%nnr

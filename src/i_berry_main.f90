@@ -96,7 +96,6 @@ CONTAINS
     USE i_berry_vars, ONLY: eps, eta, spol, E_fermi, &
                             degauss, Emin_Ry, Emax_Ry
     USE wvfct, ONLY: et
-    USE klist, ONLY: nkstot
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
     REAL(DP), INTENT(INOUT) :: AOHC(3, E_cnt)
