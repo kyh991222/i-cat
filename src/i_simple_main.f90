@@ -9,7 +9,7 @@ PROGRAM i_simple
   USE cell_base, ONLY: omega
   USE scf, ONLY: rho
   USE klist, ONLY: nkstot
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc, lsda, noncolin
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock, &
                            lQE, E_fermi, degauss, simple_spin
@@ -31,6 +31,8 @@ PROGRAM i_simple
   !> calc
   ALLOCATE (O_psi(npwx*npol, nbnd))
   ALLOCATE (O_mat(nbnd))
+  IF (.NOT. (lsda .OR. noncolin)) &
+    CALL errore("i_simple", "Given spinless is not proper for spin.", 1)
   IF (lQE) rho%of_r = 0.0_DP
   DO iks = 1, nks
     CALL iks_start(iks, 'i_simple')
@@ -56,11 +58,17 @@ PROGRAM i_simple
   IF (lQE) THEN
     CALL mp_sum(rho%of_r, inter_pool_comm)
     CALL e_calc_rho_g()
-    DO iir = 1, dfftp%nnr
-      simple_spin(1) = simple_spin(1) + rho%of_r(iir, 2)
-      simple_spin(2) = simple_spin(2) + rho%of_r(iir, 3)
-      simple_spin(3) = simple_spin(3) + rho%of_r(iir, 4)
-    END DO
+    IF (lsda) THEN
+      DO iir = 1, dfftp%nnr
+        simple_spin(3) = simple_spin(3) + rho%of_r(iir, 2)
+      END DO
+    ELSE IF (noncolin) THEN
+      DO iir = 1, dfftp%nnr
+        simple_spin(1) = simple_spin(1) + rho%of_r(iir, 2)
+        simple_spin(2) = simple_spin(2) + rho%of_r(iir, 3)
+        simple_spin(3) = simple_spin(3) + rho%of_r(iir, 4)
+      END DO
+    END IF
     simple_spin = simple_spin*omega/(dfftp%nr1*dfftp%nr2*dfftp%nr3)
     CALL mp_sum(simple_spin, intra_bgrp_comm)
   ELSE
