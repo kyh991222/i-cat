@@ -220,10 +220,10 @@ CONTAINS
     IF (lspin) THEN
       berryS_kc = berryS_kc*berryS_factor
       IF (noncolin) THEN
-        CALL i_write_Berry('Sx_hc', berryS_kc(1, :, :), '(hbar)(Angstrom^2)')
-        CALL i_write_Berry('Sy_hc', berryS_kc(2, :, :), '(hbar)(Angstrom^2)')
+        CALL i_write_Berry('Sx_', berryS_kc(1, :, :), '(hbar)(Angstrom^2)')
+        CALL i_write_Berry('Sy_', berryS_kc(2, :, :), '(hbar)(Angstrom^2)')
       END IF
-      CALL i_write_Berry('Sz_hc', berryS_kc(3, :, :), '(hbar)(Angstrom^2)')
+      CALL i_write_Berry('Sz_', berryS_kc(3, :, :), '(hbar)(Angstrom^2)')
       IF (E_cnt /= 0) THEN
         SHC = SHC*berryS_factor
         IF (noncolin) THEN
