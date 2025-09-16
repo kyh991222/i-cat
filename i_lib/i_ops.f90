@@ -1,55 +1,3 @@
-!> observ_mn = \sum_G <apsi_mG | bpsi_nG>
-SUBROUTINE i_observ(apsi, bpsi, observ)
-  USE kinds, ONLY: DP
-  USE mp, ONLY: mp_sum
-  USE mp_global, ONLY: intra_bgrp_comm
-  USE e_wvfct, ONLY: npwx, npol, nbnd
-  IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)  :: apsi(npwx*npol, nbnd)
-  COMPLEX(DP), INTENT(IN)  :: bpsi(npwx*npol, nbnd)
-  COMPLEX(DP), INTENT(OUT) :: observ(nbnd, nbnd)
-  !
-  CALL zgemm('C', 'N', nbnd, nbnd, npwx*npol, (1.D0, 0.D0), apsi(1, 1), SIZE(apsi, 1), &
-             bpsi(1, 1), SIZE(bpsi, 1), &
-             (0.D0, 0.D0), observ(1, 1), nbnd)
-  CALL mp_sum(observ, intra_bgrp_comm)
-END SUBROUTINE i_observ
-!> O_mat = < evc | bpsi >
-!> wrapper for each pol
-SUBROUTINE i_observ_pol(bpsi, O_mat)
-  USE kinds, ONLY: DP
-  USE e_wvfct, ONLY: npwx, npol, nbnd, evc
-  COMPLEX(DP), INTENT(IN) :: bpsi(npwx*npol, nbnd, 3)
-  COMPLEX(DP), INTENT(OUT) :: O_mat(nbnd, nbnd, 3)
-  INTEGER::ipol
-  O_mat = 0.0_DP
-  DO ipol = 1, 3
-    CALL i_observ(evc, bpsi(:, :, ipol), O_mat(:, :, ipol))
-  END DO
-END SUBROUTINE i_observ_pol
-SUBROUTINE i_observ_diag(apsi, bpsi, observ)
-  USE kinds, ONLY: DP
-  USE mp, ONLY: mp_sum
-  USE mp_global, ONLY: intra_bgrp_comm
-  USE e_wvfct, ONLY: npw, npwx, npol, nbnd, noncolin
-  IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)  :: apsi(npwx*npol, nbnd)
-  COMPLEX(DP), INTENT(IN)  :: bpsi(npwx*npol, nbnd)
-  COMPLEX(DP), INTENT(OUT) :: observ(nbnd)
-  INTEGER::ibnd, ipw
-  !
-  observ = 0.0_DP
-  DO ibnd = 1, nbnd
-    DO ipw = 1, npw
-      observ(ibnd) = observ(ibnd) + CONJG(apsi(ipw, ibnd))*bpsi(ipw, ibnd)
-      IF (noncolin) THEN
-        observ(ibnd) = observ(ibnd) + CONJG(apsi(ipw + npwx, ibnd))*bpsi(ipw + npwx, ibnd)
-      END IF
-    END DO
-  END DO
-  CALL mp_sum(observ, intra_bgrp_comm)
-END SUBROUTINE i_observ_diag
-
 !> s_psi = (sigma) psi_
 !> Apply pauli matrices
 SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
@@ -88,10 +36,42 @@ SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
   END IF
 END SUBROUTINE i_spsi
 
-!> Apply Orbital Momentum Angular Operator
-SUBROUTINE i_lpsi()
-END SUBROUTINE i_lpsi
+!> Apply Orbital Momentum Angular Operator (L)
+SUBROUTINE i_Lpsi(v_mat, L_mat, iks)
+  USE kinds, ONLY: DP
+  USE wvfct, ONLY: et
+  USE i_var, ONLY: eps
+  USE e_wvfct, ONLY: nbnd
+  IMPLICIT NONE
+  COMPLEX(DP), INTENT(IN)::v_mat(nbnd, nbnd, 3)
+  REAL(DP), INTENT(OUT)::L_mat(nbnd, nbnd, 3)
+  INTEGER, INTENT(IN)::iks
+  INTEGER::ibnd, jbnd, kbnd
+  INTEGER::ipol, jpol, kpol
+  REAL(DP)::dE_km, dE_kn
+  L_mat = (0.0_DP, 0.0_DP)
+  DO ibnd = 1, nbnd
+    DO jbnd = 1, nbnd
+      DO kbnd = 1, nbnd
+        dE_km = et(ibnd, iks) - et(kbnd, iks)
+        IF (ABS(dE_km) <= eps) CYCLE
+        dE_kn = et(jbnd, iks) - et(kbnd, iks)
+        IF (ABS(dE_kn) <= eps) CYCLE
+        !
+        DO kpol = 1, 3
+          ipol = MOD(kpol, 3) + 1
+          jpol = MOD(kpol + 1, 3) + 1
+          !
+          L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
+                                    + AIMAG((v_mat(ibnd, kbnd, ipol)*v_mat(kbnd, jbnd, jpol) &
+                                             - v_mat(ibnd, kbnd, jpol)*v_mat(kbnd, jbnd, ipol)) &
+                                            *(1.D0/dE_kn + 1.D0/dE_km))
+        END DO
+      END DO
+    END DO
+  END DO
+END SUBROUTINE i_Lpsi
 
-!> Apply Spin-Lattice Interaction field Operator
-SUBROUTINE i_lambda_psi()
-END SUBROUTINE i_lambda_psi
+!> Apply Spin-Lattice Interaction field Operator (Lambda)
+SUBROUTINE i_Lambda_psi()
+END SUBROUTINE i_Lambda_psi

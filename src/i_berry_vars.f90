@@ -3,7 +3,6 @@ MODULE i_berry_vars
   USE i_const, ONLY: inf_real
   IMPLICIT NONE
   PUBLIC
-  REAL(DP)::eps = 1.0D-4
   REAL(DP)::eta = 1.0D-12
   !... Berry curvature
   REAL(DP)::E_fermi = inf_real
@@ -20,7 +19,7 @@ MODULE i_berry_vars
   LOGICAL::lwrite_bcnk = .FALSE. !< print berry curvature at each k-point and band
   INTEGER, PRIVATE::iubcnk(10) = (/290, 291, 292, 293, 294, 295, 296, 297, 298, 299/)
   INTEGER::apol
-  INTEGER, PRIVATE::current_berry = 0
+  INTEGER::current_berry = 0
   !< for iubcnk factor. \
   !< 1: ordinary, 2: spin, 3: orbital, 4: relativistic SLI
   !... ordinary
@@ -179,12 +178,19 @@ CONTAINS
       END IF
     END IF
     !... Orbital
+    !important: TODO
     IF (lorb) THEN
       ALLOCATE (berryL_kc(3, 3, nks))
       berryL_kc = 0.0_DP
+      BC_const = (m_inv**3) !< v=p/m
+      BC_conversion = 1
+      berryL_factor = BC_const*BC_conversion
       CALL i_bcnk_init(3)
       ALLOCATE (LHC(3, 3, E_cnt))
       LHC = 0.0_DP
+      HC_const = 1
+      HC_conversion = 1
+      LHC_factor = HC_const*HC_conversion
     END IF
     !... Relativistic SLI
     IF (lSLI) THEN
@@ -197,8 +203,6 @@ CONTAINS
   END SUBROUTINE i_berry_setup
   ! ================================================== !
   SUBROUTINE i_berry_fin()
-    USE noncollin_module, ONLY: noncolin
-    !
     CALL i_write_klist(203, 'klist.dat')
     !... Ordinary
     IF (lberry) THEN
@@ -218,29 +222,56 @@ CONTAINS
 
     !... Spin
     IF (lspin) THEN
-      berryS_kc = berryS_kc*berryS_factor
-      IF (noncolin) THEN
-        CALL i_write_Berry('Sx_', berryS_kc(1, :, :), '(hbar)(Angstrom^2)')
-        CALL i_write_Berry('Sy_', berryS_kc(2, :, :), '(hbar)(Angstrom^2)')
-      END IF
-      CALL i_write_Berry('Sz_', berryS_kc(3, :, :), '(hbar)(Angstrom^2)')
+      CALL i_write_Berry_pol(berryS_kc, berryS_factor, 'S', '(hbar)(Angstrom^2)')
+      DEALLOCATE (berryS_kc)
       IF (E_cnt /= 0) THEN
-        SHC = SHC*berryS_factor
-        IF (noncolin) THEN
-          CALL i_write_HC('Sx_', SHC(1, :, :), '(hbar/e)(S/cm)')
-          CALL i_write_HC('Sy_', SHC(2, :, :), '(hbar/e)(S/cm)')
-        END IF
-        CALL i_write_HC('Sz_', SHC(3, :, :), '(hbar/e)(S/cm)')
+        CALL i_write_HC_pol(SHC, SHC_factor, 'S', '(hbar/e)(S/cm)')
         DEALLOCATE (SHC)
       END IF
-      DEALLOCATE (berryS_kc)
     END IF
 
     !... Orbital
-    ! TODO
+    IF (lorb) THEN
+      CALL i_write_Berry_pol(berryL_kc, berryL_factor, 'L', '(hbar)(Angstrom^2)')
+      DEALLOCATE (berryL_kc)
+      IF (E_cnt /= 0) THEN
+        CALL i_write_HC_pol(LHC, LHC_factor, 'L', '(hbar/e)(S/cm)')
+        DEALLOCATE (LHC)
+      END IF
+    END IF
+
     !... relativistic SLI
     ! TODO
   CONTAINS
+    SUBROUTINE i_write_Berry_pol(berryO_kc, berryO_factor, prefix, units)
+      USE noncollin_module, ONLY: noncolin
+      REAL(DP), INTENT(INOUT)::berryO_kc(:, :, :)
+      REAL(DP), INTENT(IN)::berryO_factor
+      CHARACTER(LEN=*), INTENT(IN)::prefix
+      CHARACTER(LEN=*), INTENT(IN)::units
+      !
+      berryO_kc = berryO_kc*berryO_factor
+      IF (noncolin) THEN
+        CALL i_write_Berry(prefix//'x_', berryO_kc(1, :, :), units)
+        CALL i_write_Berry(prefix//'y_', berryO_kc(2, :, :), units)
+      END IF
+      CALL i_write_Berry(prefix//'z_', berryO_kc(3, :, :), units)
+    END SUBROUTINE i_write_Berry_pol
+    !
+    SUBROUTINE i_write_HC_pol(AOHC, AOHC_factor, prefix, units)
+      USE noncollin_module, ONLY: noncolin
+      REAL(DP), INTENT(INOUT)::AOHC(:, :, :)
+      REAL(DP), INTENT(IN)::AOHC_factor
+      CHARACTER(LEN=*), INTENT(IN)::prefix
+      CHARACTER(LEN=*), INTENT(IN)::units
+      AOHC = AOHC*AOHC_factor
+      IF (noncolin) THEN
+        CALL i_write_HC(prefix//'x_', AOHC(1, :, :), units)
+        CALL i_write_HC(prefix//'y_', AOHC(2, :, :), units)
+      END IF
+      CALL i_write_HC(prefix//'z_', AOHC(3, :, :), units)
+    END SUBROUTINE i_write_HC_pol
+    !
     SUBROUTINE i_write_Berry(prefix, data_bc, units)
       USE mp, ONLY: mp_bcast
       USE mp_images, ONLY: intra_image_comm

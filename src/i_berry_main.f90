@@ -8,7 +8,7 @@ PROGRAM i_berry
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
-                          E_cnt, apol, &
+                          E_cnt, apol, current_berry, &
                           lberry, berry_kc, AHC, &
                           lspin, berryS_kc, SHC, &
                           lorb, berryL_kc, LHC, &
@@ -20,9 +20,11 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
+  COMPLEX(DP), ALLOCATABLE::A_mat(:, :, :) !< (n,m,a) <nk|A_a|mk> (A=L)
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::BC_mat(:, :, :) !< (n,m,b) <nk|BC|mk> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
+  REAL(DP), ALLOCATABLE::L_mat(:, :, :) !< (n,m,a) <nk|L_a|mk>
   !
   !> init
   CALL e_env("i_berry")
@@ -34,55 +36,86 @@ PROGRAM i_berry
   !> calc
   ALLOCATE (p_psi(npwx*npol, nbnd, 3))
   ALLOCATE (p_mat(nbnd, nbnd, 3))
-  IF (lspin .OR. lorb .OR. lSLI) THEN
+  IF (lspin) THEN
     ALLOCATE (A_psi(npwx*npol, nbnd))
     ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
     ALLOCATE (BC_mat(nbnd, nbnd, 3))
     ALLOCATE (Anti_mat(nbnd, nbnd, 3))
   END IF
+  IF (lorb) THEN
+    ALLOCATE (A_mat(nbnd, nbnd, 3))
+    ALLOCATE (L_mat(nbnd, nbnd, 3))
+    IF (.NOT. ALLOCATED(BC_mat)) &
+      ALLOCATE (BC_mat(nbnd, nbnd, 3))
+    IF (.NOT. ALLOCATED(Anti_mat)) &
+      ALLOCATE (Anti_mat(nbnd, nbnd, 3))
+  END IF
+
   DO iks = 1, nks
     CALL iks_start(iks, 'i_berry')
     CALL i_compute_pmat(evc, p_psi, p_mat, iks)
 
     !... Ordinary
     IF (lberry) THEN
+      current_berry = 1
       CALL i_berry_calc(p_mat, berry_kc(:, iks), AHC, iks)
     END IF
+
     !... Spin
     IF (lspin) THEN
+      current_berry = 2
       DO apol = 1, 3
         IF (lsda .AND. apol /= 3) CYCLE
         ! <u_nk| pS |u_mk>
         CALL i_spsi(evc, A_psi, apol, iks)
         CALL i_compute_ppsi(A_psi, BC_psi, iks)
-        CALL i_observ_pol(BC_psi, BC_mat)
+        CALL i_observ_G_pol(BC_psi, BC_mat)
         Anti_mat = BC_mat
 
         ! <u_nk| Sp |u_mk>
         CALL i_spsi(p_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
         CALL i_spsi(p_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
         CALL i_spsi(p_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
-        CALL i_observ_pol(BC_psi, BC_mat)
+        CALL i_observ_G_pol(BC_psi, BC_mat)
         Anti_mat = (Anti_mat + BC_mat)/2
 
         CALL i_berry_calc(Anti_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
       END DO
     END IF
+
+    !... Orbital
+    IF (lorb) THEN
+      current_berry = 3
+      DO apol = 1, 3
+        CALL i_Lpsi(p_mat, L_mat, iks)
+        A_mat = DCMPLX(L_mat, 0.0_DP)
+        CALL i_observ_n_pol(A_mat, p_mat, BC_mat)
+        CALL i_observ_n_pol(p_mat, A_mat, Anti_mat)
+        Anti_mat = (BC_mat + Anti_mat)/2
+        CALL i_berry_calc(Anti_mat, berryL_kc(apol, :, iks), LHC(apol, :, :), iks)
+      END DO
+    END IF
+
+    !... Relativistic SLI
+    IF (lSLI) THEN
+      current_berry = 4
+      ! TODO
+    END IF
   END DO
-  !... Orbital
-  IF (lorb) THEN
-    ! TODO
-  END IF
-  !... Relativistic SLI
-  IF (lSLI) THEN
-    ! TODO
-  END IF
 
   CALL print_iks(nks, 'i_berry')
 
   DEALLOCATE (evc, p_psi, p_mat)
-  IF (lspin .OR. lorb .OR. lSLI) &
+  IF (lspin) THEN
     DEALLOCATE (A_psi, BC_psi, BC_mat, Anti_mat)
+  END IF
+  IF (lorb) THEN
+    DEALLOCATE (A_mat, L_mat)
+    IF (.NOT. ALLOCATED(BC_mat)) &
+      DEALLOCATE (BC_mat)
+    IF (.NOT. ALLOCATED(Anti_mat)) &
+      DEALLOCATE (Anti_mat)
+  END IF
 
   !> end
   CALL i_berry_fin()
@@ -97,7 +130,8 @@ CONTAINS
   !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE i_const, ONLY: zi
-    USE i_berry_vars, ONLY: eps, eta, spol, E_fermi, &
+    USE i_var, ONLY: eps
+    USE i_berry_vars, ONLY: eta, spol, E_fermi, &
                             degauss, Emin_Ry, Emax_Ry, &
                             i_bcnk_write
     USE wvfct, ONLY: et

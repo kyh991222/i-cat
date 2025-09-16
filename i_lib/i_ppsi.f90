@@ -95,12 +95,12 @@ CONTAINS
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
-    INTEGER, INTENT(in)::iks
+    INTEGER, INTENT(IN)::iks
     CALL start_clock('e_compute_pmat')
     p_psi = (0.0_DP, 0.0_DP)
     IF (.NOT. lNonlocal) THEN
       CALL i_momentum(psi_, p_psi, iks)
-      CALL i_observ_pol(p_psi, p_mat)
+      CALL i_observ_G_pol(p_psi, p_mat)
     ELSE
       CALL i_compute_p(p_psi, p_mat, iks)
     END IF

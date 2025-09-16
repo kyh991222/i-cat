@@ -1,0 +1,118 @@
+SUBROUTINE i_simple_spin_init()
+  USE kinds, ONLY: DP
+  USE mp_global, ONLY: intra_bgrp_comm
+  USE scf, ONLY: rho
+  USE lsda_mod, ONLY: lsda
+  USE noncollin_module, ONLY: noncolin
+  USE uspp, ONLY: okvan, nkb, becsum
+  USE uspp_param, ONLY: nhm
+  USE becmod, ONLY: allocate_bec_type, becp
+  USE e_wvfct, ONLY: nbnd, nks
+  USE i_simple_vars, ONLY: lQE, var_nk
+  IMPLICIT NONE
+  IF (.NOT. (lsda .OR. noncolin)) &
+    CALL errore("i_simple", "Given spinless is not proper for spin.", 1)
+
+  IF (lQE) THEN
+    rho%of_r = 0.0_DP
+  ELSE
+    ALLOCATE (var_nk(nbnd, nks))
+  END IF
+  IF (okvan) CALL allocate_bec_type(nkb, nbnd, becp, intra_bgrp_comm)
+  IF (nhm > 0) becsum(:, :, :) = 0.D0
+END SUBROUTINE i_simple_spin_init
+! ================================================== !
+SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
+  USE kinds, ONLY: DP
+  USE klist, ONLY: wk, xk
+  USE lsda_mod, ONLY: current_spin, lsda
+  USE uspp, ONLY: okvan, nkb, vkb
+  USE uspp_init, ONLY: init_us_2
+  USE wvfct, ONLY: et
+  USE e_wvfct, ONLY: npw, igk_k, evc, nbnd
+  USE i_simple_vars, ONLY: lQE, E_fermi, degauss, &
+                           var_pol, var_nk
+  IMPLICIT NONE
+  COMPLEX(DP), INTENT(OUT)::O_psi(npw, nbnd)
+  COMPLEX(DP), INTENT(OUT)::O_mat(nbnd)
+  INTEGER, INTENT(IN)::iks
+  INTEGER::apol, ibnd
+  REAL(DP)::wg
+  REAL(DP), EXTERNAL::wgauss
+  !
+  IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
+  IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
+  !
+  IF (lQE) THEN
+    CALL e_calc_rho_r_k(evc, iks, E_fermi, degauss)
+  ELSE
+    DO apol = 1, 3
+      IF (lsda .AND. apol /= 3) CYCLE
+      CALL i_spsi(evc, O_psi, apol, iks)
+      CALL i_observ_G_diag(evc, O_psi, O_mat)
+
+      DO ibnd = 1, nbnd
+        wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)
+        var_pol(apol) = var_pol(apol) + wg*DBLE(O_mat(ibnd))
+        var_nk(ibnd, iks) = wg*DBLE(O_mat(ibnd))
+      END DO
+    END DO
+  END IF
+
+END SUBROUTINE i_simple_spin_body
+! ================================================== !
+SUBROUTINE i_simple_spin_fin()
+  USE kinds, ONLY: DP
+  USE io_files, ONLY: stdout
+  USE mp, ONLY: mp_sum
+  USE mp_global, ONLY: inter_pool_comm, intra_bgrp_comm
+  USE klist, ONLY: nkstot
+  USE scf, ONLY: rho
+  USE lsda_mod, ONLY: lsda
+  USE noncollin_module, ONLY: noncolin
+  USE fft_base, ONLY: dfftp
+  USE cell_base, ONLY: omega
+  USE uspp, ONLY: okvan, becsum
+  USE becmod, ONLY: deallocate_bec_type, becp
+  USE e_wvfct, ONLY: nbnd, nks
+  USE i_simple_vars, ONLY: lQE, var_pol, var_nk
+  IMPLICIT NONE
+  INTEGER::iir, idx, ibnd, iks
+  INTEGER::iunit = 151
+  REAL(DP)::simple_spin(nbnd, nkstot)
+  !
+  CALL mp_sum(becsum, inter_pool_comm)
+  IF (okvan) CALL deallocate_bec_type(becp)
+  !
+  IF (lQE) THEN
+    CALL mp_sum(rho%of_r, inter_pool_comm)
+    CALL e_calc_rho_g()
+    IF (lsda) THEN
+      DO iir = 1, dfftp%nnr
+        var_pol(3) = var_pol(3) + rho%of_r(iir, 2)
+      END DO
+    ELSE IF (noncolin) THEN
+      DO iir = 1, dfftp%nnr
+        var_pol(1) = var_pol(1) + rho%of_r(iir, 2)
+        var_pol(2) = var_pol(2) + rho%of_r(iir, 3)
+        var_pol(3) = var_pol(3) + rho%of_r(iir, 4)
+      END DO
+    END IF
+    var_pol = var_pol*omega/(dfftp%nr1*dfftp%nr2*dfftp%nr3)
+    CALL mp_sum(var_pol, intra_bgrp_comm)
+  ELSE
+    CALL mp_sum(var_pol, inter_pool_comm)
+    CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
+
+    OPEN (unit=iunit, file='Spin.dat')
+    DO ibnd = 1, nbnd
+      DO iks = 1, nkstot
+        WRITE (iunit, '(I5, I5, F15.6)') ibnd, iks, simple_spin(ibnd, iks)
+      END DO
+    END DO
+    CLOSE (iunit)
+    DEALLOCATE (var_nk)
+  END IF
+  !
+  WRITE (stdout, '(5X, A, 3F15.6)') 'Simple Spin:', (var_pol(idx), idx=1, 3)
+END SUBROUTINE i_simple_spin_fin
