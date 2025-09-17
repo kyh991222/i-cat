@@ -11,8 +11,8 @@ CONTAINS
     USE constants, ONLY: RYTOEV
     USE io_files, ONLY: stdout
     IF (E_fermi == inf_real) THEN
-      WRITE (stdout, 7523), E_fermi, "(from PW output)"
       CALL e_calc_Ef()
+      WRITE (stdout, 7523), E_fermi, "(from PW output)"
     ELSE
       WRITE (stdout, 7523) E_fermi, "(from input)"
       E_fermi = E_fermi/RYTOEV
