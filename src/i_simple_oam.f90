@@ -20,7 +20,7 @@ SUBROUTINE i_simple_oam_body(iks)
   REAL(DP)::L_mat(nbnd, nbnd, 3)
   !
   CALL i_compute_pmat(evc, p_psi, p_mat, iks)
-  IF (calculation == 'oam') THEN
+  IF (calculation == 'OAM') THEN
     CALL i_Lpsi(p_mat, L_mat, iks)
   ELSE IF (calculation == 'rxp') THEN
     CALL i_rxp_psi(evc, L_mat, iks)
