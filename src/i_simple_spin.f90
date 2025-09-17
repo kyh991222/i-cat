@@ -54,7 +54,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
       DO ibnd = 1, nbnd
         wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)
         var_pol(apol) = var_pol(apol) + wg*DBLE(O_mat(ibnd))
-        var_nk(ibnd, iks) = wg*DBLE(O_mat(ibnd))
+        var_nk(ibnd, iks) = DBLE(O_mat(ibnd))
       END DO
     END DO
   END IF
