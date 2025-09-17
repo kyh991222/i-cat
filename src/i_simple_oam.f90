@@ -39,6 +39,7 @@ SUBROUTINE i_simple_oam_fin()
   !
   OPEN (unit=iunit, file='OAM.dat')
   CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
+  WRITE (iunit, '(A)') '# ibnd, iks, oam'
   DO ibnd = 1, nbnd
     DO iks = 1, nkstot
       WRITE (iunit, '(I5, I5, F15.6)') ibnd, iks, oam(ibnd, iks)

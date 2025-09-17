@@ -105,6 +105,7 @@ SUBROUTINE i_simple_spin_fin()
     CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
 
     OPEN (unit=iunit, file='Spin.dat')
+    WRITE (iunit, '(A)') '# ibnd, iks, spin'
     DO ibnd = 1, nbnd
       DO iks = 1, nkstot
         WRITE (iunit, '(I5, I5, F15.6)') ibnd, iks, simple_spin(ibnd, iks)
