@@ -361,7 +361,7 @@ CONTAINS
     current_berry = current_berry_
     IF (current_berry == 1) THEN
       WRITE (postfix, '("_",I0)') my_pool_id
-      OPEN (iubcnk(1), file='bcnk_'//TRIM(postfix)//'.dat', &
+      OPEN (iubcnk(1), file='bcnk'//TRIM(postfix)//'.dat', &
             status='replace', action='write')
       WRITE (iubcnk(1), 1997) "Angstrom^2"
       WRITE (iubcnk(1), 1998) "ibnd", "iks", "Omega_x", "Omega_y", "Omega_z"
