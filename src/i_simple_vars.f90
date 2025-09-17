@@ -8,9 +8,6 @@ MODULE i_simple_vars
 
   LOGICAL::lQE = .FALSE. !< use QE form
   LOGICAL::lUS = .TRUE. !< use USPP correction (in all case)
-  REAL(DP), PRIVATE::temperature = 0.0_DP
-  REAL(DP)::degauss
-  REAL(DP)::E_fermi = inf_real
   REAL(DP)::var_pol(3)
   REAL(DP), ALLOCATABLE::var_nk(:, :)
 CONTAINS
@@ -21,6 +18,7 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
+    USE e_Ef, ONLY: E_fermi, temperature
     USE i_var, ONLY: eps
     USE i_ppsi, ONLY: lMomentum, lNonlocal
     INTEGER::ios = 0
@@ -62,6 +60,7 @@ CONTAINS
     USE io_global, ONLY: stdout
     USE klist, ONLY: nks
     USE uspp, ONLY: okvan
+    USE e_Ef, ONLY: e_Ef_setup
     USE i_var, ONLY: eps
     USE i_ppsi, ONLY: i_ppsi_msg
     !
@@ -73,19 +72,7 @@ CONTAINS
       okvan = .FALSE.
     END IF
     !
-    IF (E_fermi == inf_real) THEN
-      WRITE (stdout, '(5X, A)') "Fermi Energy not given from input."
-      WRITE (stdout, '(5X, A)') "Use PW output for Fermi Energy."
-      CALL e_Ef(E_fermi)
-    ELSE
-      WRITE (stdout, '(5X, A)') "Fermi Energy given from input"
-      E_fermi = E_fermi/RYTOEV
-    END IF
-    WRITE (stdout, '(5X, A, F10.4,/)') "Fermi Energy (eV):", E_fermi*RYTOEV
-    IF (temperature == 0.0_DP) THEN
-      degauss = 1.0D-12 !< small value
-    END IF
-    degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
+    CALL e_Ef_setup()
     !
     var_pol = 0.0_DP
   END SUBROUTINE i_simple_setup

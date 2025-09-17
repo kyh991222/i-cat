@@ -29,9 +29,9 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   USE uspp, ONLY: okvan, nkb, vkb
   USE uspp_init, ONLY: init_us_2
   USE wvfct, ONLY: et
+  USE e_Ef, ONLY: E_fermi, degauss
   USE e_wvfct, ONLY: npw, igk_k, evc, nbnd
-  USE i_simple_vars, ONLY: lQE, E_fermi, degauss, &
-                           var_pol, var_nk
+  USE i_simple_vars, ONLY: lQE, var_pol, var_nk
   IMPLICIT NONE
   COMPLEX(DP), INTENT(OUT)::O_psi(npw, nbnd)
   COMPLEX(DP), INTENT(OUT)::O_mat(nbnd)

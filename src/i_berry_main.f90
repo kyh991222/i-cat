@@ -131,8 +131,8 @@ CONTAINS
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE i_const, ONLY: zi
     USE i_var, ONLY: eps
-    USE i_berry_vars, ONLY: eta, spol, E_fermi, &
-                            degauss, Emin_Ry, Emax_Ry, &
+    USE e_Ef, ONLY: E_fermi, degauss
+    USE i_berry_vars, ONLY: eta, spol, Emin_Ry, Emax_Ry, &
                             i_bcnk_write
     USE wvfct, ONLY: et
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O

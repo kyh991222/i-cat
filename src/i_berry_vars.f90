@@ -4,11 +4,7 @@ MODULE i_berry_vars
   IMPLICIT NONE
   PUBLIC
   REAL(DP)::eta = 1.0D-12
-  !... Berry curvature
-  REAL(DP)::E_fermi = inf_real
   !... Anomalous Hall Conductivity
-  REAL(DP), PRIVATE::temperature = 0.0_DP !< temperature in K
-  REAL(DP)::degauss !< Fermi-Dirac distribution factor
   REAL(DP), PRIVATE::E_min, E_max
   REAL(DP)::Emin_Ry, Emax_Ry
   INTEGER::E_cnt = 0
@@ -50,6 +46,7 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin, stdout
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
+    USE e_Ef, ONLY: E_fermi, temperature
     USE i_ppsi, ONLY: lMomentum, lNonlocal
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
@@ -98,13 +95,14 @@ CONTAINS
   END SUBROUTINE i_berry_init
   ! ================================================== !
   SUBROUTINE i_berry_setup()
-    USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
+    USE constants, ONLY: RYTOEV
     USE io_global, ONLY: stdout
     USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
                          ELECTRON_SI, H_PLANCK_SI, tpi
     USE klist, ONLY: nks, xk, nkstot
     USE cell_base, ONLY: omega, at, alat
     USE i_const, ONLY: m_inv, e
+    USE e_Ef, ONLY: e_Ef_setup, E_fermi
     USE i_var, ONLY: eps
     USE i_ppsi, ONLY: i_ppsi_msg
     REAL(DP)::BC_const, BC_conversion
@@ -120,22 +118,10 @@ CONTAINS
     CALL i_ppsi_msg()
     ! convert eV to Ry
     eta = eta/RYTOEV
-    IF (E_fermi == inf_real) THEN
-      WRITE (stdout, '(5X, A)') "Fermi Energy not given from input."
-      WRITE (stdout, '(5X, A)') "Use PW output for Fermi Energy."
-      CALL e_Ef(E_fermi)
-    ELSE
-      WRITE (stdout, '(5X, A)') "Fermi Energy given from input"
-      E_fermi = E_fermi/RYTOEV
-    END IF
-    WRITE (stdout, '(5X, A, F10.4,/)') "Fermi Energy (eV):", E_fermi*RYTOEV
+    CALL e_Ef_setup()
     ! allocation
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
-      IF (temperature == 0.0_DP) THEN
-        degauss = 1.0D-12 !< small value
-      END IF
-      degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
       Emin_Ry = E_min/RYTOEV + E_fermi
       Emax_Ry = E_max/RYTOEV + E_fermi
     END IF
