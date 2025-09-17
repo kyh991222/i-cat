@@ -14,7 +14,7 @@ CONTAINS
       WRITE (stdout, 7523), E_fermi, "(from PW output)"
       CALL e_calc_Ef()
     ELSE
-      WRITE (stdout, '(5X, A)') E_fermi, "(from input)"
+      WRITE (stdout, 7523) E_fermi, "(from input)"
       E_fermi = E_fermi/RYTOEV
     END IF
     !
