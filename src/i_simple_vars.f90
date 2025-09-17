@@ -62,8 +62,10 @@ CONTAINS
     USE io_global, ONLY: stdout
     USE klist, ONLY: nks
     USE uspp, ONLY: okvan
+    USE i_var, ONLY: eps
     USE i_ppsi, ONLY: i_ppsi_msg
     !
+    WRITE (stdout, '(5X, A, D15.6)') "eps: ", eps
     CALL i_ppsi_msg()
     !
     IF ((.NOT. lUS) .AND. okvan) THEN

@@ -17,17 +17,14 @@ PROGRAM i_simple
   FLUSH (stdout)
 
   !> calc
-  ALLOCATE (O_psi(npwx*npol, nbnd))
-  ALLOCATE (O_mat(nbnd))
   CALL i_simple_calc_init()
 
   DO iks = 1, nks
     CALL iks_start(iks, 'i_simple')
-    CALL i_simple_calc_body(O_psi, O_mat, iks)
-
+    CALL i_simple_calc_body()
   END DO
-  CALL print_iks(nks, 'i_simple')
 
+  CALL print_iks(nks, 'i_simple')
   CALL i_simple_calc_fin()
 
   !> end
@@ -38,4 +35,38 @@ PROGRAM i_simple
   STOP
 
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
+CONTAINS
+  SUBROUTINE i_simple_calc_init()
+    USE i_simple_vars, ONLY: calculation
+    IMPLICIT NONE
+    ALLOCATE (O_psi(npwx*npol, nbnd))
+    ALLOCATE (O_mat(nbnd))
+    IF (calculation == 'spin') THEN
+      CALL i_simple_spin_init()
+    ELSE IF (calculation == 'OAM') THEN
+      CALL i_simple_oam_init()
+    END IF
+  END SUBROUTINE i_simple_calc_init
+! ================================================== !
+  SUBROUTINE i_simple_calc_body()
+    USE kinds, ONLY: DP
+    USE e_wvfct, ONLY: npw, nbnd
+    USE i_simple_vars, ONLY: calculation
+    IMPLICIT NONE
+    IF (calculation == 'spin') THEN
+      CALL i_simple_spin_body(O_psi, O_mat, iks)
+    ELSE IF (calculation == 'OAM') THEN
+      CALL i_simple_oam_body(iks)
+    END IF
+  END SUBROUTINE i_simple_calc_body
+! ================================================== !
+  SUBROUTINE i_simple_calc_fin()
+    USE i_simple_vars, ONLY: calculation
+    IMPLICIT NONE
+    IF (calculation == 'spin') THEN
+      CALL i_simple_spin_fin()
+    ELSE IF (calculation == 'OAM') THEN
+      CALL i_simple_oam_fin()
+    END IF
+  END SUBROUTINE i_simple_calc_fin
 END PROGRAM i_simple

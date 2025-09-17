@@ -50,7 +50,7 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin, stdout
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
-    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_msg
+    USE i_ppsi, ONLY: lMomentum, lNonlocal
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
@@ -91,14 +91,6 @@ CONTAINS
                   "At least one of lMomentum, lNonlocal must be .TRUE.", &
                   1)
 
-    IF (l2D) THEN
-      WRITE (stdout, '(5X, A)') "2D mode is on."
-      spol = 3
-    ELSE
-      spol = 1
-    END IF
-    CALL i_ppsi_msg()
-
     ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
@@ -113,9 +105,19 @@ CONTAINS
     USE klist, ONLY: nks, xk, nkstot
     USE cell_base, ONLY: omega, at, alat
     USE i_const, ONLY: m_inv, e
+    USE i_var, ONLY: eps
+    USE i_ppsi, ONLY: i_ppsi_msg
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion
     REAL(DP)::area_xy !< cell Area for 2D system
+    WRITE (stdout, '(5X, A, D15.6)') "eps: ", eps
+    IF (l2D) THEN
+      WRITE (stdout, '(5X, A)') "2D mode is on."
+      spol = 3
+    ELSE
+      spol = 1
+    END IF
+    CALL i_ppsi_msg()
     ! convert eV to Ry
     eta = eta/RYTOEV
     IF (E_fermi == inf_real) THEN
