@@ -17,11 +17,11 @@ CONTAINS
     INTEGER::ios = 0
     LOGICAL::wfc_is_collected
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
-    NAMELIST /i_print_qe/ prefix, outdir
+    NAMELIST /icat_print_qe/ prefix, outdir
     !
     CALL e_open_stdin()
-    IF (ionode) READ (qestdin, i_print_qe, IOSTAT=ios)
-    CALL check_namelist_read(ios, qestdin, 'i_print_qe')
+    IF (ionode) READ (qestdin, icat_print_qe, IOSTAT=ios)
+    CALL check_namelist_read(ios, qestdin, 'icat_print_qe')
     CALL e_close_stdin()
     !
     CALL mp_bcast(prefix, ionode_id, intra_image_comm)
@@ -33,8 +33,13 @@ CONTAINS
   END SUBROUTINE i_pq_init
   ! ================================================== !
   SUBROUTINE i_pq_main()
-    USE cell_base, ONLY: a
+    USE fft_base, ONLY: dffts
     USE io_global, ONLY: ionode, stdout
-    WRITE (stdout, *) a
+    WRITE (stdout, *) "FFT grid size (smooth)"
+    WRITE (stdout, *) "- dffts%nnr: ", dffts%nnr
+    WRITE (stdout, *) "- dffts%nr1*dffts%nr2*dffts%nr3: ", &
+      dffts%nr1*dffts%nr2*dffts%nr3
+    WRITE (stdout, *) "- dffts%nr1x*dffts%my_nr2p*dffts%my_nr3p: ", &
+      dffts%nr1x*dffts%my_nr2p*dffts%my_nr3p
   END SUBROUTINE i_pq_main
 END PROGRAM i_print_qe
