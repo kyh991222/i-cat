@@ -23,11 +23,13 @@ SUBROUTINE i_simple_oam_body(iks)
   IF (calculation == 'OAM') THEN
     CALL i_Lpsi(p_mat, L_mat, iks)
   ELSE IF (calculation == 'rxp') THEN
-    CALL i_rxp_psi(evc, L_mat, iks)
+    CALL i_rxp_psi(L_mat, iks)
   END IF
+  WRITE (*, *) 'sadfsadfsadg'
   DO ibnd = 1, nbnd
     var_nk(ibnd, iks) = L_mat(ibnd, ibnd, 3)
   END DO
+  WRITE (*, *) 'hsdafsadf'
 END SUBROUTINE i_simple_oam_body
 ! ================================================== !
 SUBROUTINE i_simple_oam_fin()
@@ -41,6 +43,7 @@ SUBROUTINE i_simple_oam_fin()
   INTEGER, PARAMETER::iunit = 152
   REAL(DP)::oam(nbnd, nkstot)
   !
+  WRITE (*, *) 'bhfdsgfsdfa'
   OPEN (unit=iunit, file='OAM.dat')
   CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
   WRITE (iunit, '(A)') '# ibnd, iks, oam'
