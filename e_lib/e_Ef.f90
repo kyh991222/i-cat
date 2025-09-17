@@ -12,7 +12,7 @@ CONTAINS
     USE io_files, ONLY: stdout
     IF (E_fermi == inf_real) THEN
       CALL e_calc_Ef()
-      WRITE (stdout, 7523), E_fermi, "(from PW output)"
+      WRITE (stdout, 7523), E_fermi*RYTOEV, "(from PW output)"
     ELSE
       WRITE (stdout, 7523) E_fermi, "(from input)"
       E_fermi = E_fermi/RYTOEV
