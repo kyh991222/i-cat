@@ -43,7 +43,8 @@ CONTAINS
     ALLOCATE (O_mat(nbnd))
     IF (calculation == 'spin') THEN
       CALL i_simple_spin_init()
-    ELSE IF (calculation == 'OAM') THEN
+    ELSE IF (calculation == 'OAM' &
+             .OR. calculation == 'rxp') THEN
       CALL i_simple_oam_init()
     END IF
   END SUBROUTINE i_simple_calc_init
@@ -55,7 +56,8 @@ CONTAINS
     IMPLICIT NONE
     IF (calculation == 'spin') THEN
       CALL i_simple_spin_body(O_psi, O_mat, iks)
-    ELSE IF (calculation == 'OAM') THEN
+    ELSE IF (calculation == 'OAM' &
+             .OR. calculation == 'rxp') THEN
       CALL i_simple_oam_body(iks)
     END IF
   END SUBROUTINE i_simple_calc_body
@@ -65,7 +67,8 @@ CONTAINS
     IMPLICIT NONE
     IF (calculation == 'spin') THEN
       CALL i_simple_spin_fin()
-    ELSE IF (calculation == 'OAM') THEN
+    ELSE IF (calculation == 'OAM' &
+             .OR. calculation == 'rxp') THEN
       CALL i_simple_oam_fin()
     END IF
   END SUBROUTINE i_simple_calc_fin

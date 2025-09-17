@@ -72,6 +72,85 @@ SUBROUTINE i_Lpsi(v_mat, L_mat, iks)
   END DO
 END SUBROUTINE i_Lpsi
 
+!> L = r x p
+!> Apply L operator with r and p operators
+SUBROUTINE i_rxp_psi(evc, rxp_mat, iks)
+  USE kinds, ONLY: DP
+  USE fft_types, ONLY: fft_index_to_3d
+  USE fft_base, ONLY: dffts
+  USE fft_wave, ONLY: wave_g2r, wave_r2g
+  USE klist, ONLY: igk_k
+  USE cell_base, ONLY: at, alat
+  USE ions_base, ONLY: tau, amass, nat, ityp, cdmi, ions_cofmass
+  USE e_wvfct, ONLY: npw, npwx, npol, nbnd, noncolin
+  USE i_ppsi, ONLY: i_momentum
+  IMPLICIT NONE
+  COMPLEX(DP), INTENT(IN)::evc(npwx*npol, nbnd)
+  REAL(DP), INTENT(OUT)::rxp_mat(nbnd, nbnd, 3)
+  INTEGER, INTENT(IN)::iks
+  INTEGER::iir, i0, j0, k0
+  LOGICAL::offrange
+  INTEGER::ibnd, ipol, jpol, kpol
+  REAL(DP)::pos_s(dffts%nnr, 3)
+  COMPLEX(DP)::r_psi(dffts%nnr, 3)
+  COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
+  COMPLEX(DP)::p_psi_r(dffts%nnr, 3, npol)
+  COMPLEX(DP)::rxp_psi_r(dffts%nnr, 3)
+  COMPLEX(DP)::rxp_psi_G(npwx*npol, nbnd, 3)
+  !
+  ! compute pos_s (r in Cartesian)
+  CALL ions_cofmass(tau, amass, nat, ityp, cdmi)
+  pos_s = 0.0_DP
+  DO iir = 1, dffts%nnr
+    CALL fft_index_to_3d(iir, dffts, i0, j0, k0, offrange)
+    IF (offrange) CYCLE
+    DO kpol = 1, 3
+      pos_s(iir, kpol) = (REAL(i0 - 1, DP)/REAL(dffts%nr1, DP)*at(kpol, 1) &
+                          + REAL(j0 - 1, DP)/REAL(dffts%nr2, DP)*at(kpol, 2) &
+                          + REAL(k0 - 1, DP)/REAL(dffts%nr3, DP)*at(kpol, 3) &
+                          - cdmi(kpol))*alat !< center of mass
+    END DO
+  END DO
+  ! p_psi
+  CALL i_momentum(evc, p_psi, iks)
+
+  DO ibnd = 1, nbnd
+    ! p_psi_r
+    DO kpol = 1, 3
+      CALL wave_g2r(p_psi(1:npw, ibnd:ibnd, kpol), p_psi_r(:, kpol, 1), &
+                    dffts, igk=igk_k(:, iks))
+      IF (noncolin) &
+        CALL wave_g2r(p_psi(npwx + 1:npwx + npw, ibnd:ibnd, kpol), &
+                      p_psi_r(:, kpol, 2), dffts, igk=igk_k(:, iks))
+    END DO
+
+    ! r x p
+    DO kpol = 1, 3
+      ipol = MOD(kpol, 3) + 1
+      jpol = MOD(kpol + 1, 3) + 1
+      !
+      DO iir = 1, dffts%nnr
+        rxp_psi_r(iir, kpol) = pos_s(iir, ipol)*p_psi_r(iir, jpol, 1) - &
+                               pos_s(iir, jpol)*p_psi_r(iir, ipol, 1)
+        IF (noncolin) THEN
+          rxp_psi_r(iir, kpol) = rxp_psi_r(iir, kpol) + &
+                                 pos_s(iir, ipol)*p_psi_r(iir, jpol, 2) - &
+                                 pos_s(iir, jpol)*p_psi_r(iir, ipol, 2)
+        END IF
+      END DO
+      !
+      CALL wave_r2g(rxp_psi_r(1:npw, kpol), rxp_psi_G(1:npw, ibnd:ibnd, kpol), &
+                    dffts, igk=igk_k(:, iks))
+      IF (noncolin) &
+        CALL wave_r2g(rxp_psi_r(npw + 1:2*npw, kpol), &
+                      rxp_psi_G(npwx + 1:npwx + npw, ibnd:ibnd, kpol), &
+                      dffts, igk=igk_k(:, iks))
+      !
+      CALL i_observ_G(evc, rxp_psi_G(:, ibnd, kpol), rxp_mat(:, :, kpol))
+    END DO
+  END DO
+END SUBROUTINE i_rxp_psi
+
 !> Apply Spin-Lattice Interaction field Operator (Lambda)
 SUBROUTINE i_Lambda_psi()
 END SUBROUTINE i_Lambda_psi

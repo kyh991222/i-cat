@@ -3,8 +3,8 @@ MODULE i_simple_vars
   USE e_const, ONLY: inf_real
   IMPLICIT NONE
   CHARACTER(LEN=80)::calculation = 'none'
-  CHARACTER(len=80)::calculation_allowed(2) = &
-                      (/'spin', 'OAM'/)
+  CHARACTER(len=80)::calculation_allowed(3) = &
+                      (/'spin', 'OAM', 'rxp'/)
 
   LOGICAL::lQE = .FALSE. !< use QE form
   LOGICAL::lUS = .TRUE. !< use USPP correction (in all case)
