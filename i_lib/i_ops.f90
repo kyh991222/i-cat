@@ -53,9 +53,9 @@ SUBROUTINE i_Lpsi(v_mat, L_mat, iks)
   DO ibnd = 1, nbnd
     DO jbnd = 1, nbnd
       DO kbnd = 1, nbnd
-        dE_km = et(ibnd, iks) - et(kbnd, iks)
+        dE_km = et(kbnd, iks) - et(ibnd, iks)
         IF (ABS(dE_km) <= eps) CYCLE
-        dE_kn = et(jbnd, iks) - et(kbnd, iks)
+        dE_kn = et(kbnd, iks) - et(jbnd, iks)
         IF (ABS(dE_kn) <= eps) CYCLE
         !
         DO kpol = 1, 3
