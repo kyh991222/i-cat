@@ -1,4 +1,4 @@
-MODULE i_const
+MODULE e_const
   USE kinds, ONLY: DP
   USE constants, ONLY: e2
   IMPLICIT NONE
@@ -6,4 +6,4 @@ MODULE i_const
   REAL(DP), PARAMETER::m_inv = 2.0_DP !< mass of electron (inv.)
   REAL(DP), PARAMETER::e = DSQRT(e2)
   REAL(DP), PARAMETER::inf_real = HUGE(DP)
-END MODULE i_const
+END MODULE e_const

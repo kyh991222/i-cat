@@ -2,7 +2,7 @@
 !> Apply pauli matrices
 SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
   USE kinds, ONLY: DP
-  USE i_const, ONLY: zi
+  USE e_const, ONLY: zi
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
   USE lsda_mod, ONLY: isk
   IMPLICIT NONE
@@ -40,7 +40,7 @@ END SUBROUTINE i_spsi
 SUBROUTINE i_Lpsi(v_mat, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
-  USE i_var, ONLY: eps
+  USE e_var, ONLY: eps
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::v_mat(nbnd, nbnd, 3)

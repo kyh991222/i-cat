@@ -1,6 +1,6 @@
 MODULE i_simple_vars
   USE kinds, ONLY: DP
-  USE i_const, ONLY: inf_real
+  USE e_const, ONLY: inf_real
   IMPLICIT NONE
   CHARACTER(LEN=80)::calculation = 'none'
   CHARACTER(len=80)::calculation_allowed(2) = &
@@ -19,7 +19,7 @@ CONTAINS
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_Ef, ONLY: E_fermi, temperature
-    USE i_var, ONLY: eps
+    USE e_var, ONLY: eps
     USE i_ppsi, ONLY: lMomentum, lNonlocal
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
@@ -61,7 +61,7 @@ CONTAINS
     USE klist, ONLY: nks
     USE uspp, ONLY: okvan
     USE e_Ef, ONLY: e_Ef_setup
-    USE i_var, ONLY: eps
+    USE e_var, ONLY: eps
     USE i_ppsi, ONLY: i_ppsi_msg
     !
     WRITE (stdout, '(5X, A, D15.6)') "eps: ", eps

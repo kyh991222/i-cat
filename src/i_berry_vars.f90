@@ -1,6 +1,6 @@
 MODULE i_berry_vars
   USE kinds, ONLY: DP
-  USE i_const, ONLY: inf_real
+  USE e_const, ONLY: inf_real
   IMPLICIT NONE
   PUBLIC
   REAL(DP)::eta = 1.0D-12
@@ -101,9 +101,9 @@ CONTAINS
                          ELECTRON_SI, H_PLANCK_SI, tpi
     USE klist, ONLY: nks, xk, nkstot
     USE cell_base, ONLY: omega, at, alat
-    USE i_const, ONLY: m_inv, e
+    USE e_const, ONLY: m_inv, e
     USE e_Ef, ONLY: e_Ef_setup, E_fermi
-    USE i_var, ONLY: eps
+    USE e_var, ONLY: eps
     USE i_ppsi, ONLY: i_ppsi_msg
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion

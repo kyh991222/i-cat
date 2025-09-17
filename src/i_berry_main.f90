@@ -129,9 +129,9 @@ CONTAINS
   !> berry curvature for operator O
   !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
-    USE i_const, ONLY: zi
-    USE i_var, ONLY: eps
+    USE e_const, ONLY: zi
     USE e_Ef, ONLY: E_fermi, degauss
+    USE e_var, ONLY: eps
     USE i_berry_vars, ONLY: eta, spol, Emin_Ry, Emax_Ry, &
                             i_bcnk_write
     USE wvfct, ONLY: et
