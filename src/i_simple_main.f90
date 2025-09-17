@@ -39,6 +39,7 @@ CONTAINS
   SUBROUTINE i_simple_calc_init()
     USE i_simple_vars, ONLY: calculation
     IMPLICIT NONE
+    WRITE (stdout, '(A)') '# Calculation: '//TRIM(calculation)
     ALLOCATE (O_psi(npwx*npol, nbnd))
     ALLOCATE (O_mat(nbnd))
     IF (calculation == 'spin') THEN
