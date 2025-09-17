@@ -27,15 +27,14 @@ SUBROUTINE e_commutator_Hx_psi(ik, nbnd_calc, vpol, becp1, becp2, dpsi, evc)
   !    CALL calbec (npw, vkb, evc, becp1(:,:) )
   !
   USE kinds, ONLY: DP
-  USE cell_base, ONLY: tpiba, at
+  USE cell_base, ONLY: tpiba
   USE ions_base, ONLY: nat, ityp, ntyp => nsp
-  USE io_global, ONLY: stdout
   USE klist, ONLY: xk, igk_k, ngk
   USE gvect, ONLY: g
   USE wvfct, ONLY: npwx, nbnd, et
   USE lsda_mod, ONLY: nspin
   USE noncollin_module, ONLY: noncolin, npol
-  USE becmod, ONLY: becp, bec_type, calbec
+  USE becmod, ONLY: bec_type, calbec
   USE uspp, ONLY: nkb, vkb
   USE uspp_param, ONLY: nh, nhm
   USE uspp_init, ONLY: gen_us_dj, gen_us_dy
@@ -54,8 +53,8 @@ SUBROUTINE e_commutator_Hx_psi(ik, nbnd_calc, vpol, becp1, becp2, dpsi, evc)
   !
   ! Local variables
   !
-  INTEGER :: npw, ig, na, ibnd, jbnd, ikb, jkb, nt, lter, ih, jh, ijkb0, &
-             nrec, is, js, ijs
+  INTEGER :: npw, ig, na, ibnd, ikb, jkb, nt, ih, jh, ijkb0, &
+             is, js, ijs
   ! counters
   REAL(DP) :: gk_ig(3)
   REAL(DP), ALLOCATABLE  :: g2k(:), gk_vpol(:)

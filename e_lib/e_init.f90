@@ -16,12 +16,10 @@ SUBROUTINE e_init()
   CALL start_clock('calculation')
 CONTAINS
   SUBROUTINE e_summary()
-    USE io_files, ONLY: stdout
-    USE control_flags, ONLY: iverbosity
-    USE klist, ONLY: nkstot, lgauss, smearing, degauss, ltetra, wk, xk
+    USE klist, ONLY: nkstot, lgauss, smearing, degauss, ltetra
     USE cell_base, ONLY: celldm, at, bg
     USE lsda_mod, ONLY: lsda
-    INTEGER::nks_, iks, i, ipol, apol
+    INTEGER::nks_, i, ipol, apol
     ! ... and here more detailed information. Description of the unit cell
     !
     WRITE (stdout, '(/2(3X,3(2X,"celldm(",I1,")=",F11.6),/))') &

@@ -27,7 +27,7 @@ SUBROUTINE e_calc_rho_r_k(psi_, iks, E_fermi, degauss)
   USE scf, ONLY: rho
   USE cell_base, ONLY: omega
   USE lsda_mod, ONLY: current_spin
-  USE e_wvfct, ONLY: nks, nbnd, npwx, npw, npol, noncolin
+  USE e_wvfct, ONLY: nbnd, npwx, npw, npol, noncolin
   !
   USE klist, ONLY: wk
   IMPLICIT NONE

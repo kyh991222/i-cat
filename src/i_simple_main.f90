@@ -1,7 +1,7 @@
 PROGRAM i_simple
   USE kinds, ONLY: DP
   USE io_files, ONLY: stdout
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock
   IMPLICIT NONE
@@ -52,7 +52,6 @@ CONTAINS
 ! ================================================== !
   SUBROUTINE i_simple_calc_body()
     USE kinds, ONLY: DP
-    USE e_wvfct, ONLY: npw, nbnd
     USE i_simple_vars, ONLY: calculation
     IMPLICIT NONE
     IF (calculation == 'spin') THEN

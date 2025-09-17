@@ -25,13 +25,11 @@ CONTAINS
   SUBROUTINE e_calc_Ef()
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
-    USE ener, ONLY: ef, eband
-    USE io_global, ONLY: stdout, ionode_id
+    USE ener, ONLY: ef
+    USE io_global, ONLY: ionode_id
     USE fixed_occ, ONLY: one_atom_occupations
     USE klist, ONLY: two_fermi_energies, lgauss, ltetra
-    USE ener, ONLY: ef, ef_up, ef_dw, ef_cond
-    USE two_chem, ONLY: twochem
-    USE add_dmft_occ, ONLY: dmft
+    USE ener, ONLY: ef, ef_up, ef_dw
     IMPLICIT NONE
     REAL(DP) :: ehomo, elumo
     !

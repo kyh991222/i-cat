@@ -2,7 +2,6 @@ PROGRAM i_berry
   USE kinds, ONLY: DP
   USE constants, ONLY: RYTOEV
   USE mp, ONLY: mp_bcast, mp_sum, mp_barrier
-  USE mp_global, ONLY: intra_image_comm
   USE io_global, ONLY: stdout
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
@@ -14,7 +13,6 @@ PROGRAM i_berry
                           lorb, berryL_kc, LHC, &
                           lSLI, berryR_kc, RHC
   USE lsda_mod, ONLY: lsda
-  USE wvfct, ONLY: et
   IMPLICIT NONE
   INTEGER:: iks
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>

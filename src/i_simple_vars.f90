@@ -58,7 +58,6 @@ CONTAINS
   SUBROUTINE i_simple_setup()
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE io_global, ONLY: stdout
-    USE klist, ONLY: nks
     USE uspp, ONLY: okvan
     USE e_Ef, ONLY: e_Ef_setup
     USE e_var, ONLY: eps

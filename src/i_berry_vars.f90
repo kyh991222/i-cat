@@ -43,7 +43,7 @@ CONTAINS
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
     USE io_files, ONLY: prefix_ => prefix, tmp_dir
-    USE io_global, ONLY: ionode, ionode_id, qestdin, stdout
+    USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_Ef, ONLY: E_fermi, temperature
@@ -99,7 +99,7 @@ CONTAINS
     USE io_global, ONLY: stdout
     USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
                          ELECTRON_SI, H_PLANCK_SI, tpi
-    USE klist, ONLY: nks, xk, nkstot
+    USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
     USE e_const, ONLY: m_inv, e
     USE e_Ef, ONLY: e_Ef_setup, E_fermi

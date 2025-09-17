@@ -1,7 +1,7 @@
 SUBROUTINE iks_start(iks, code)
   USE kinds, ONLY: DP
   USE lsda_mod, ONLY: lsda, current_spin, isk
-  USE e_wvfct, ONLY: npw, ngk, nks, get_evc
+  USE e_wvfct, ONLY: npw, ngk, get_evc
   IMPLICIT NONE
   INTEGER, INTENT(IN)::iks
   CHARACTER(LEN=*), INTENT(IN) :: code

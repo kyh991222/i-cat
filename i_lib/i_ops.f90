@@ -91,7 +91,6 @@ SUBROUTINE i_rxp_psi(rxp_mat, iks)
   LOGICAL::offrange
   INTEGER::ibnd, ipol, jpol, kpol
   REAL(DP)::pos_s(dffts%nnr, 3)
-  COMPLEX(DP)::r_psi(dffts%nnr, 3)
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_psi_r(dffts%nnr, 3, npol)
   COMPLEX(DP)::rxp_psi_r(dffts%nnr, 3, npol)

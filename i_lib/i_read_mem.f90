@@ -1,6 +1,5 @@
   SUBROUTINE i_read_mem_kb()
     USE kinds, ONLY: DP
-    USE io_files, ONLY: ionode
     CHARACTER(len=256) :: line
     INTEGER(DP) :: rss_kb, hwm_kb
     INTEGER :: u, ios
