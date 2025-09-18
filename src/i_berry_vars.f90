@@ -337,7 +337,7 @@ CONTAINS
       ELSE
         HC_val = 0.0_DP
         DO ie = 1, E_cnt
-          HC_val = HC_val + data_hc(spol:3, ie)
+          HC_val(spol:3) = HC_val(spol:3) + data_hc(spol:3, ie)
           energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
           WRITE (iuHC, 2001) energy, data_hc(spol:3, ie)
         END DO
