@@ -85,7 +85,7 @@ SUBROUTINE i_rxp_psi(rxp_mat, iks)
   USE e_wvfct, ONLY: npw, npwx, npol, nbnd, noncolin, evc
   USE i_ppsi, ONLY: i_momentum
   IMPLICIT NONE
-  REAL(DP), INTENT(OUT)::rxp_mat(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(OUT)::rxp_mat(nbnd, nbnd, 3)
   INTEGER, INTENT(IN)::iks
   INTEGER::iir, i0, j0, k0
   LOGICAL::offrange

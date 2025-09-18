@@ -11,7 +11,7 @@ SUBROUTINE i_simple_oam_body(iks)
   USE kinds, ONLY: DP
   USE i_ppsi, ONLY: i_compute_pmat
   USE e_wvfct, ONLY: npwx, npol, nbnd, evc
-  USE i_simple_vars, ONLY: var_nk, calculation
+  USE i_simple_vars, ONLY: var_nk
   IMPLICIT NONE
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd
@@ -20,15 +20,25 @@ SUBROUTINE i_simple_oam_body(iks)
   REAL(DP)::L_mat(nbnd, nbnd, 3)
   !
   CALL i_compute_pmat(evc, p_psi, p_mat, iks)
-  IF (calculation == 'OAM') THEN
-    CALL i_Lpsi(p_mat, L_mat, iks)
-  ELSE IF (calculation == 'rxp') THEN
-    CALL i_rxp_psi(L_mat, iks)
-  END IF
+  CALL i_Lpsi(p_mat, L_mat, iks)
   DO ibnd = 1, nbnd
     var_nk(ibnd, iks) = L_mat(ibnd, ibnd, 3)
   END DO
 END SUBROUTINE i_simple_oam_body
+SUBROUTINE i_simple_rxp_body(iks)
+  USE kinds, ONLY: DP
+  USE e_wvfct, ONLY: nbnd
+  USE i_simple_vars, ONLY: var_nk
+  IMPLICIT NONE
+  INTEGER, INTENT(IN)::iks
+  INTEGER::ibnd
+  COMPLEX(DP)::rxp_mat(nbnd, nbnd, 3)
+  !
+  CALL i_rxp_psi(rxp_mat, iks)
+  DO ibnd = 1, nbnd
+    var_nk(ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 3), DP)
+  END DO
+END SUBROUTINE i_simple_rxp_body
 ! ================================================== !
 SUBROUTINE i_simple_oam_fin()
   USE kinds, ONLY: DP

@@ -37,39 +37,44 @@ PROGRAM i_simple
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 CONTAINS
   SUBROUTINE i_simple_calc_init()
-    USE i_simple_vars, ONLY: calculation
+    USE i_simple_vars, ONLY: cal_num
     IMPLICIT NONE
-    WRITE (stdout, '(A)') '# Calculation: '//TRIM(calculation)
     ALLOCATE (O_psi(npwx*npol, nbnd))
     ALLOCATE (O_mat(nbnd))
-    IF (calculation == 'spin') THEN
+    SELECT CASE (cal_num)
+    CASE (1) ! spin
       CALL i_simple_spin_init()
-    ELSE IF (calculation == 'OAM' &
-             .OR. calculation == 'rxp') THEN
+    CASE (2) ! OAM
       CALL i_simple_oam_init()
-    END IF
+    CASE (3) ! rxp
+      CALL i_simple_oam_init()
+    END SELECT
   END SUBROUTINE i_simple_calc_init
 ! ================================================== !
   SUBROUTINE i_simple_calc_body()
     USE kinds, ONLY: DP
-    USE i_simple_vars, ONLY: calculation
+    USE i_simple_vars, ONLY: cal_num
     IMPLICIT NONE
-    IF (calculation == 'spin') THEN
+    SELECT CASE (cal_num)
+    CASE (1) ! spin
       CALL i_simple_spin_body(O_psi, O_mat, iks)
-    ELSE IF (calculation == 'OAM' &
-             .OR. calculation == 'rxp') THEN
+    CASE (2) ! OAM
       CALL i_simple_oam_body(iks)
-    END IF
+    CASE (3) ! rxp
+      CALL i_simple_rxp_body(iks)
+    END SELECT
   END SUBROUTINE i_simple_calc_body
 ! ================================================== !
   SUBROUTINE i_simple_calc_fin()
-    USE i_simple_vars, ONLY: calculation
+    USE i_simple_vars, ONLY: cal_num
     IMPLICIT NONE
-    IF (calculation == 'spin') THEN
+    SELECT CASE (cal_num)
+    CASE (1) ! spin
       CALL i_simple_spin_fin()
-    ELSE IF (calculation == 'OAM' &
-             .OR. calculation == 'rxp') THEN
+    CASE (2) ! OAM
       CALL i_simple_oam_fin()
-    END IF
+    CASE (3) ! rxp
+      CALL i_simple_oam_fin()
+    END SELECT
   END SUBROUTINE i_simple_calc_fin
 END PROGRAM i_simple

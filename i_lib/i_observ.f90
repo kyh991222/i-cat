@@ -9,9 +9,10 @@ SUBROUTINE i_observ_G(apsi, bpsi, observ)
   COMPLEX(DP), INTENT(IN)  :: bpsi(npwx*npol, nbnd)
   COMPLEX(DP), INTENT(OUT) :: observ(nbnd, nbnd)
   !
-  CALL zgemm('C', 'N', nbnd, nbnd, npwx*npol, (1.D0, 0.D0), apsi(1, 1), SIZE(apsi, 1), &
-             bpsi(1, 1), SIZE(bpsi, 1), &
-             (0.D0, 0.D0), observ(1, 1), nbnd)
+  CALL zgemm('C', 'N', nbnd, nbnd, npwx*npol, (1.D0, 0.D0), &
+             apsi(1, 1), SIZE(apsi, 1), &
+             bpsi(1, 1), SIZE(bpsi, 1), (0.D0, 0.D0), &
+             observ(1, 1), nbnd)
   CALL mp_sum(observ, intra_bgrp_comm)
 END SUBROUTINE i_observ_G
 !> O_mat = < evc | bpsi > \

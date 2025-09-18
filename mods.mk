@@ -6,6 +6,10 @@ include $(TOPDIR)/make.inc
 
 DFLAGS+=
 FFLAGS+=
+# FFLAGS=$(FFLAGS_NOOPT) \
+# 	-warn alignments -warn unused -warn usage \
+# 	-check all -warn error
+
 LDFLAGS+=
 
 # Quantum ESPRESSO libraries
