@@ -17,14 +17,14 @@ CONTAINS
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_Ef, ONLY: E_fermi, temperature
-    USE e_var, ONLY: eps
-    USE i_ppsi, ONLY: lMomentum, lNonlocal
+    USE e_var, ONLY: eps, lUS
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_simple/ prefix, outdir, &
       calculation, eps, &
       lQE, lUS, & !< spin
-      lMomentum, lNonlocal, & !< ppsi
+      lMomentum, lNonlocal, lUS, & !< ppsi
       E_fermi, temperature
     ! read
     CALL e_open_stdin()
@@ -51,6 +51,7 @@ CONTAINS
     CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
     CALL mp_bcast(lNonlocal, ionode_id, intra_image_comm)
+    CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     ! check
@@ -58,6 +59,7 @@ CONTAINS
       CALL errore("i_simple_init", "input calculation('" &
                   //TRIM(calculation)//"') is not proper.", 1)
     END IF
+    CALL i_ppsi_init()
     ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
@@ -68,20 +70,9 @@ CONTAINS
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE io_global, ONLY: stdout
     USE uspp, ONLY: okvan
-    USE e_Ef, ONLY: e_Ef_setup
-    USE e_var, ONLY: eps
-    USE i_ppsi, ONLY: i_ppsi_msg
     !
     WRITE (stdout, '(A)') '# Calculation: '//TRIM(calculation)
-    WRITE (stdout, '(5X, A, D15.6)') "eps: ", eps
-    CALL i_ppsi_msg()
-    !
-    IF ((.NOT. lUS) .AND. okvan) THEN
-      WRITE (stdout, '(5X, A,/)') "Warning: USPP correction is off."
-      okvan = .FALSE.
-    END IF
-    !
-    CALL e_Ef_setup()
+    CALL i_setup()
     !
     var_pol = 0.0_DP
   END SUBROUTINE i_simple_setup

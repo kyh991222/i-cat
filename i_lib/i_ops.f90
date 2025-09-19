@@ -83,7 +83,7 @@ SUBROUTINE i_rxp_psi(rxp_mat, iks)
   USE cell_base, ONLY: at, alat
   USE ions_base, ONLY: tau, amass, nat, ityp, cdmi, ions_cofmass
   USE e_wvfct, ONLY: npw, npwx, npol, nbnd, noncolin, evc
-  USE i_ppsi, ONLY: i_momentum
+  USE i_ppsi, ONLY: i_compute_ppsi
   IMPLICIT NONE
   COMPLEX(DP), INTENT(OUT)::rxp_mat(nbnd, nbnd, 3)
   INTEGER, INTENT(IN)::iks
@@ -110,7 +110,7 @@ SUBROUTINE i_rxp_psi(rxp_mat, iks)
     END DO
   END DO
   ! p_psi
-  CALL i_momentum(evc, p_psi, iks)
+  CALL i_compute_ppsi(evc, p_psi, iks)
 
   DO ibnd = 1, nbnd
     ! p_psi_r

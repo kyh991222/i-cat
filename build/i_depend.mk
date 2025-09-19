@@ -6,3 +6,4 @@ i_ops.o : i_ppsi.o
 i_ppsi.o : 
 i_read_mem.o : 
 i_read_qe.o : 
+i_setup.o : i_ppsi.o 

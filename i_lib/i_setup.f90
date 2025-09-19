@@ -1,0 +1,9 @@
+SUBROUTINE i_setup()
+  USE e_var, ONLY: e_var_setup
+  USE e_Ef, ONLY: e_Ef_setup
+  USE i_ppsi, ONLY: i_ppsi_msg
+  IMPLICIT NONE
+  CALL e_var_setup()
+  CALL e_Ef_setup()
+  CALL i_ppsi_msg()
+END SUBROUTINE i_setup

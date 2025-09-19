@@ -47,13 +47,14 @@ CONTAINS
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_Ef, ONLY: E_fermi, temperature
-    USE i_ppsi, ONLY: lMomentum, lNonlocal
+    USE e_var, ONLY: lUS
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
-      l2D, lMomentum, lNonlocal, & !< velocity operator
+      l2D, lMomentum, lNonlocal, lUS, & !< velocity operator
       lwrite_bcnk, &
       lberry, lspin, lorb, lSLI !< etc.
     ! read
@@ -74,6 +75,7 @@ CONTAINS
     CALL mp_bcast(lwrite_bcnk, ionode_id, intra_image_comm)
     CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
     CALL mp_bcast(lNonlocal, ionode_id, intra_image_comm)
+    CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(lberry, ionode_id, intra_image_comm)
     CALL mp_bcast(lspin, ionode_id, intra_image_comm)
     CALL mp_bcast(lorb, ionode_id, intra_image_comm)
@@ -83,10 +85,7 @@ CONTAINS
       CALL errore('i_berry_init', &
                   'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
                   1)
-    IF (.NOT. (lMomentum .OR. lNonlocal)) &
-      CALL errore('i_berry_init', &
-                  "At least one of lMomentum, lNonlocal must be .TRUE.", &
-                  1)
+    CALL i_ppsi_init()
 
     ! read file
     tmp_dir = trimcheck(outdir)
@@ -102,23 +101,19 @@ CONTAINS
     USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
     USE e_const, ONLY: m_inv, e
-    USE e_Ef, ONLY: e_Ef_setup, E_fermi
-    USE e_var, ONLY: eps
-    USE i_ppsi, ONLY: i_ppsi_msg
+    USE e_Ef, ONLY: E_fermi
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion
     REAL(DP)::area_xy !< cell Area for 2D system
-    WRITE (stdout, '(5X, A, D15.6)') "eps: ", eps
+    CALL i_setup()
     IF (l2D) THEN
       WRITE (stdout, '(5X, A)') "2D mode is on."
       spol = 3
     ELSE
       spol = 1
     END IF
-    CALL i_ppsi_msg()
     ! convert eV to Ry
     eta = eta/RYTOEV
-    CALL e_Ef_setup()
     ! allocation
     IF (E_cnt /= 0) THEN
       CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)

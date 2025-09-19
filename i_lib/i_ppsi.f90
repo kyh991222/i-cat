@@ -6,15 +6,22 @@ MODULE i_ppsi
   LOGICAL::lMomentum = .TRUE. !<  p term
   LOGICAL::lNonlocal = .TRUE. !< non-local potential term
 CONTAINS
+  SUBROUTINE i_ppsi_init()
+    USE e_var, ONLY: lUS
+    IF (.NOT. (lMomentum .OR. lNonlocal .OR. lUS)) &
+      CALL errore('i_berry_init', &
+                  "At least one of lMomentum, lNonlocal, lUS must be .TRUE.", &
+                  1)
+  END SUBROUTINE i_ppsi_init
   SUBROUTINE i_ppsi_msg()
     USE io_files, ONLY: stdout
-    IF (lMomentum .AND. lNonlocal) THEN
-      WRITE (stdout, '(5X,A,/)') 'momentum pi: include momentum and non-local terms'
-    ELSE IF (lMomentum) THEN
-      WRITE (stdout, '(5X,A,/)') 'momentum pi: include momentum term only'
-    ELSE IF (lNonlocal) THEN
-      WRITE (stdout, '(5X,A,/)') 'momentum pi: include non-local term only'
-    END IF
+    USE e_var, ONLY: lUS
+    CHARACTER(LEN=100)::msg
+    WRITE (msg, '(A)') 'momentum pi: '
+    IF (lMomentum) msg = TRIM(msg)//'p '
+    IF (lNonlocal) msg = TRIM(msg)//'V_NL '
+    IF (lUS) msg = TRIM(msg)//'USPP_correction'
+    WRITE (stdout, '(5X,A)') TRIM(msg)
   END SUBROUTINE i_ppsi_msg
   ! ================================================== !
   SUBROUTINE i_compute_ppsi(psi_, p_psi, iks)
@@ -92,14 +99,15 @@ CONTAINS
   END SUBROUTINE i_nl_ppsi
   ! ================================================== !
   SUBROUTINE i_compute_pmat(psi_, p_psi, p_mat, iks)
+    USE e_var, ONLY: lUS
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
     INTEGER, INTENT(IN)::iks
     CALL start_clock('e_compute_pmat')
     p_psi = (0.0_DP, 0.0_DP)
-    IF (.NOT. lNonlocal) THEN
-      CALL i_momentum(psi_, p_psi, iks)
+    IF (.NOT. lUS) THEN
+      CALL i_compute_ppsi(psi_, p_psi, iks)
       CALL i_observ_G_pol(p_psi, p_mat)
     ELSE
       CALL i_compute_p(p_psi, p_mat, iks)
@@ -158,14 +166,22 @@ CONTAINS
       END IF
 
       !... \sum_G evc^H * ppsi
-      p_psi(:, :, ipol) = ppsi
-      IF (.NOT. lMomentum) THEN
-        CALL i_momentum_ipol(evc, p_psi(:, :, ipol), iks, ipol)
-        p_psi(:, :, ipol) = p_psi(:, :, ipol) - ppsi
+      IF (.NOT. (lMomentum .OR. lNonlocal)) THEN
+        ! nothing
+      ELSE
+        IF (lMomentum .AND. lNonlocal) THEN
+          p_psi(:, :, ipol) = ppsi
+        ELSE IF (lMomentum) THEN
+          CALL i_momentum_ipol(evc, p_psi(:, :, ipol), iks, ipol)
+        ELSE IF (lNonlocal) THEN
+          CALL i_momentum_ipol(evc, p_psi(:, :, ipol), iks, ipol)
+          p_psi(:, :, ipol) = ppsi - p_psi(:, :, ipol)
+        END IF
+
+        CALL zgemm('C', 'N', nbnd, nbnd, ndim, za, evc(1, 1), SIZE(evc, 1), &
+                   p_psi(1, 1, ipol), SIZE(ppsi, 1), &
+                   zb, p_mat(1, 1, ipol), nbnd)
       END IF
-      CALL zgemm('C', 'N', nbnd, nbnd, ndim, za, evc(1, 1), SIZE(evc, 1), &
-                 p_psi(1, 1, ipol), SIZE(ppsi, 1), &
-                 zb, p_mat(1, 1, ipol), nbnd)
     END DO
     DEALLOCATE (ppsi)
     DEALLOCATE (ppsi_us)
