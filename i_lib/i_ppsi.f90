@@ -17,10 +17,10 @@ CONTAINS
     USE io_files, ONLY: stdout
     USE e_var, ONLY: lUS
     CHARACTER(LEN=100)::msg
-    WRITE (msg, '(A)') 'momentum pi: '
-    IF (lMomentum) msg = TRIM(msg)//'p '
-    IF (lNonlocal) msg = TRIM(msg)//'V_NL '
-    IF (lUS) msg = TRIM(msg)//'USPP_correction'
+    WRITE (msg, '(A)') 'momentum pi:'
+    IF (lMomentum) msg = TRIM(msg)//' p'
+    IF (lNonlocal) msg = TRIM(msg)//' V_NL'
+    IF (lUS) msg = TRIM(msg)//' USPP_correction'
     WRITE (stdout, '(5X,A)') TRIM(msg)
   END SUBROUTINE i_ppsi_msg
   ! ================================================== !
