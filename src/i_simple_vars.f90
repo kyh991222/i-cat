@@ -4,8 +4,8 @@ MODULE i_simple_vars
   IMPLICIT NONE
   CHARACTER(LEN=80), PRIVATE::calculation = 'none'
   INTEGER::cal_num
+  LOGICAL::lMix = .FALSE. !< to compute (pi_p * pi_NL) contribution
   LOGICAL::lQE = .FALSE. !< use QE form
-  LOGICAL::lUS = .TRUE. !< use USPP correction (in all case)
   REAL(DP)::var_pol(3)
   REAL(DP), ALLOCATABLE::var_nk(:, :)
 CONTAINS
@@ -22,8 +22,8 @@ CONTAINS
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_simple/ prefix, outdir, &
-      calculation, eps, &
-      lQE, lUS, & !< spin
+      calculation, eps, lMix, &
+      lQE, & !< spin
       lMomentum, lNonlocal, lUS, & !< ppsi
       E_fermi, temperature
     ! read
@@ -47,6 +47,7 @@ CONTAINS
     CALL mp_bcast(outdir, ionode_id, intra_image_comm)
     CALL mp_bcast(cal_num, ionode_id, intra_image_comm)
     CALL mp_bcast(eps, ionode_id, intra_image_comm)
+    CALL mp_bcast(lMix, ionode_id, intra_image_comm)
     CALL mp_bcast(lQE, ionode_id, intra_image_comm)
     CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
@@ -60,6 +61,14 @@ CONTAINS
                   //TRIM(calculation)//"') is not proper.", 1)
     END IF
     CALL i_ppsi_init()
+    IF (lMix) THEN
+      IF (.NOT. (lMomentum .AND. lNonlocal)) &
+        CALL errore("i_simple_init", &
+                    "lMix is true, but lMomentum and lNonlocal are not both true.", 1)
+      IF (cal_num /= 2) &
+        CALL errore("i_simple_init", &
+                    "lMix is true, but not implemented.", 1)
+    END IF
     ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
@@ -73,6 +82,8 @@ CONTAINS
     !
     WRITE (stdout, '(A)') '# Calculation: '//TRIM(calculation)
     CALL i_setup()
+    IF (lMix) &
+      WRITE (stdout, '(5X, A)') 'lMix is true. Compute (pi_p * pi_NL) contribution.'
     !
     var_pol = 0.0_DP
   END SUBROUTINE i_simple_setup

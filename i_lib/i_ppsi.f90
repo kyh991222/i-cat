@@ -99,14 +99,14 @@ CONTAINS
   END SUBROUTINE i_nl_ppsi
   ! ================================================== !
   SUBROUTINE i_compute_pmat(psi_, p_psi, p_mat, iks)
-    USE e_var, ONLY: lUS
+    USE uspp, ONLY: okvan
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
     INTEGER, INTENT(IN)::iks
     CALL start_clock('e_compute_pmat')
     p_psi = (0.0_DP, 0.0_DP)
-    IF (.NOT. lUS) THEN
+    IF (.NOT. okvan) THEN
       CALL i_compute_ppsi(psi_, p_psi, iks)
       CALL i_observ_G_pol(p_psi, p_mat)
     ELSE

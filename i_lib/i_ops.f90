@@ -36,20 +36,22 @@ SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
   END IF
 END SUBROUTINE i_spsi
 
-!> Apply Orbital Momentum Angular Operator (L)
-SUBROUTINE i_Lpsi(v_mat, L_mat, iks)
+!> Apply Orbital Momentum Angular Operator (L) \
+!> L_mn = Im{sum_k (v1_mk x v2_kn) / (dE_mk+dE_nk)}
+SUBROUTINE i_Lpsi(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE e_var, ONLY: eps
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)::v_mat(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::v_mat2(nbnd, nbnd, 3)
   REAL(DP), INTENT(OUT)::L_mat(nbnd, nbnd, 3)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, jbnd, kbnd
   INTEGER::ipol, jpol, kpol
   REAL(DP)::dE_km, dE_kn
-  L_mat = (0.0_DP, 0.0_DP)
+  L_mat = 0.0_DP
   DO ibnd = 1, nbnd
     DO jbnd = 1, nbnd
       DO kbnd = 1, nbnd
@@ -63,8 +65,8 @@ SUBROUTINE i_Lpsi(v_mat, L_mat, iks)
           jpol = MOD(kpol + 1, 3) + 1
           !
           L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
-                                    + AIMAG((v_mat(ibnd, kbnd, ipol)*v_mat(kbnd, jbnd, jpol) &
-                                             - v_mat(ibnd, kbnd, jpol)*v_mat(kbnd, jbnd, ipol)) &
+                                    + AIMAG((v_mat1(ibnd, kbnd, ipol)*v_mat2(kbnd, jbnd, jpol) &
+                                             - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, jbnd, ipol)) &
                                             *(1.D0/dE_kn + 1.D0/dE_km))
         END DO
       END DO
