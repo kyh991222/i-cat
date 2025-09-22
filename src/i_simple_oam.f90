@@ -19,16 +19,16 @@ SUBROUTINE i_simple_oam_body(iks)
   INTEGER::ibnd
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_mat1(nbnd, nbnd, 3)
-  REAL(DP)::L_mat1(nbnd, nbnd, 3)
+  REAL(DP)::L_mat1(nbnd, 3)
   COMPLEX(DP), ALLOCATABLE::p_mat2(:, :, :)
-  REAL(DP), ALLOCATABLE::L_mat2(:, :, :)
+  REAL(DP), ALLOCATABLE::L_mat2(:, :)
   !
   IF (.NOT. lmix) THEN
     CALL i_compute_pmat(evc, p_psi, p_mat1, iks)
-    CALL i_Lpsi(p_mat1, p_mat1, L_mat1, iks)
+    CALL i_Lmat_diag(p_mat1, p_mat1, L_mat1, iks)
   ELSE
     ALLOCATE (p_mat2(nbnd, nbnd, 3))
-    ALLOCATE (L_mat2(nbnd, nbnd, 3))
+    ALLOCATE (L_mat2(nbnd, 3))
     p_mat1 = (0.0_DP, 0.0_DP)
     p_mat2 = (0.0_DP, 0.0_DP)
     ! V_NL
@@ -43,14 +43,14 @@ SUBROUTINE i_simple_oam_body(iks)
     CALL i_compute_pmat(evc, p_psi, p_mat2, iks)
 
     okvan = okvan_tmp
-    CALL i_Lpsi(p_mat1, p_mat2, L_mat1, iks)
-    CALL i_Lpsi(p_mat2, p_mat1, L_mat2, iks)
+    CALL i_Lmat_diag(p_mat1, p_mat2, L_mat1, iks)
+    CALL i_Lmat_diag(p_mat2, p_mat1, L_mat2, iks)
     L_mat1 = L_mat1 + L_mat2
     DEALLOCATE (p_mat2, L_mat2)
   END IF
 
   DO ibnd = 1, nbnd
-    var_nk(ibnd, iks) = L_mat1(ibnd, ibnd, 3)
+    var_nk(ibnd, iks) = L_mat1(ibnd, 3)
   END DO
 END SUBROUTINE i_simple_oam_body
 SUBROUTINE i_simple_rxp_body(iks)

@@ -85,7 +85,7 @@ PROGRAM i_berry
     IF (lorb) THEN
       current_berry = 3
       DO apol = 1, 3
-        CALL i_Lpsi(p_mat, p_mat, L_mat, iks)
+        CALL i_Lmat(p_mat, p_mat, L_mat, iks)
         A_mat = DCMPLX(L_mat, 0.0_DP)
         CALL i_observ_n_pol(A_mat, p_mat, BC_mat)
         CALL i_observ_n_pol(p_mat, A_mat, Anti_mat)
