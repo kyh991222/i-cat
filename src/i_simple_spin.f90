@@ -75,7 +75,7 @@ SUBROUTINE i_simple_spin_fin()
   USE uspp, ONLY: okvan, becsum
   USE becmod, ONLY: deallocate_bec_type, becp
   USE e_wvfct, ONLY: nbnd, nks
-  USE i_simple_vars, ONLY: lQE, var_pol, var_nk
+  USE i_simple_vars, ONLY: lQE, var_pol, var_nk, unit_factor
   IMPLICIT NONE
   INTEGER::iir, idx, ibnd, iks
   INTEGER::iunit = 151
@@ -99,8 +99,11 @@ SUBROUTINE i_simple_spin_fin()
       END DO
     END IF
     var_pol = var_pol*omega/(dfftp%nr1*dfftp%nr2*dfftp%nr3)
+    var_pol = var_pol*unit_factor
     CALL mp_sum(var_pol, intra_bgrp_comm)
   ELSE
+    var_pol = var_pol*unit_factor
+    var_nk = var_nk*unit_factor
     CALL mp_sum(var_pol, inter_pool_comm)
     CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
 

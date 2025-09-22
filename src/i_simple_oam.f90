@@ -71,15 +71,22 @@ END SUBROUTINE i_simple_rxp_body
 SUBROUTINE i_simple_oam_fin()
   USE kinds, ONLY: DP
   USE klist, ONLY: nkstot
+  USE io_files, ONLY: ionode
   USE e_wvfct, ONLY: nbnd, nks
-  USE i_simple_vars, ONLY: var_nk
+  USE i_simple_vars, ONLY: var_nk, unit_factor
   IMPLICIT NONE
   INTEGER::ibnd, iks
   INTEGER, PARAMETER::iunit = 152
   REAL(DP)::oam(nbnd, nkstot)
   !
-  OPEN (unit=iunit, file='OAM.dat')
+  var_nk = var_nk*unit_factor
   CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
+  IF (.NOT. ionode) THEN
+    DEALLOCATE (var_nk)
+    RETURN
+  END IF
+
+  OPEN (unit=iunit, file='OAM.dat')
   WRITE (iunit, '(A)') '# ibnd, iks, oam'
   DO ibnd = 1, nbnd
     DO iks = 1, nkstot
