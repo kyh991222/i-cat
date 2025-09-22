@@ -6,7 +6,7 @@ MODULE i_simple_vars
   INTEGER::cal_num
   LOGICAL::lMix = .FALSE. !< to compute (pi_p * pi_NL) contribution
   LOGICAL::lQE = .FALSE. !< use QE form
-  CHARACTER(LEN=10)::units = 'default' !< units for output
+  CHARACTER(LEN=10)::units = 'mu_B' !< units for output
   REAL(DP)::unit_factor !< factor for units
   REAL(DP)::var_pol(3)
   REAL(DP), ALLOCATABLE::var_nk(:, :)
@@ -74,7 +74,7 @@ CONTAINS
                     "lMix is true, but not implemented.", 1)
     END IF
     SELECT CASE (TRIM(units))
-    CASE ('default')
+    CASE ('none')
       unit_factor = 1.0_DP
     CASE ('bohr_magneton', 'bohr magnetons', 'mu_B', 'mu_Bohr')
       unit_factor = e
