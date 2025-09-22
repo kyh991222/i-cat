@@ -38,14 +38,14 @@ END SUBROUTINE i_spsi
 
 !> Apply Orbital Momentum Angular Operator (L) \
 !> L_mn = Im{sum_k (v1_mk x v2_kn) / (dE_mk+dE_nk)}
-SUBROUTINE i_Lmat(v_mat1, v_mat2, L_mat, iks)
+SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE e_var, ONLY: eps
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
-  COMPLEX(DP), INTENT(IN)::v_mat2(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::p_mat1(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::p_mat2(nbnd, nbnd, 3)
   REAL(DP), INTENT(OUT)::L_mat(nbnd, nbnd, 3)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, jbnd, kbnd
@@ -65,22 +65,22 @@ SUBROUTINE i_Lmat(v_mat1, v_mat2, L_mat, iks)
           !
           !
           L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
-                                    + AIMAG((v_mat1(ibnd, kbnd, ipol)*v_mat2(kbnd, jbnd, jpol) &
-                                             - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, jbnd, ipol)) &
+                                    + AIMAG((p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, jbnd, jpol) &
+                                             - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, jbnd, ipol)) &
                                             *(1.D0/dE_kn + 1.D0/dE_km))
         END DO
       END DO
     END DO
   END DO
 END SUBROUTINE i_Lmat
-SUBROUTINE i_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
+SUBROUTINE i_Lmat_diag(p_mat1, p_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE e_var, ONLY: eps
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
-  COMPLEX(DP), INTENT(IN)::v_mat2(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::p_mat1(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::p_mat2(nbnd, nbnd, 3)
   REAL(DP), INTENT(OUT)::L_mat(nbnd, 3)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, kbnd
@@ -95,8 +95,8 @@ SUBROUTINE i_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
         dE_kn = et(kbnd, iks) - et(ibnd, iks)
         IF (ABS(dE_kn) <= eps) CYCLE
         L_mat(ibnd, kpol) = L_mat(ibnd, kpol) &
-                            + AIMAG((v_mat1(ibnd, kbnd, ipol)*v_mat2(kbnd, ibnd, jpol) &
-                                     - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, ibnd, ipol)) &
+                            + AIMAG((p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, ibnd, jpol) &
+                                     - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, ibnd, ipol)) &
                                     *(1.D0/dE_kn + 1.D0/dE_kn))
       END DO
     END DO
@@ -105,7 +105,7 @@ END SUBROUTINE i_Lmat_diag
 
 !> L = r x p
 !> Apply L operator with r and p operators
-SUBROUTINE i_rxp_psi(rxp_mat, iks)
+SUBROUTINE i_rxp_mat(rxp_mat, iks)
   USE kinds, ONLY: DP
   USE fft_types, ONLY: fft_index_to_3d
   USE fft_base, ONLY: dffts
@@ -177,7 +177,7 @@ SUBROUTINE i_rxp_psi(rxp_mat, iks)
     END DO
   END DO
   CALL i_observ_G_pol(rxp_psi_G, rxp_mat)
-END SUBROUTINE i_rxp_psi
+END SUBROUTINE i_rxp_mat
 
 !> Apply Spin-Lattice Interaction field Operator (Lambda)
 SUBROUTINE i_Lambda_psi()

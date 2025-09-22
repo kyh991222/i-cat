@@ -165,14 +165,16 @@ CONTAINS
     IF (lorb) THEN
       ALLOCATE (berryL_kc(3, 3, nks))
       berryL_kc = 0.0_DP
-      BC_const = (m_inv**3) !< v=p/m
-      BC_conversion = 1
+      BC_const = (m_inv**2)/4 & !< const from L
+                 *(m_inv**1) !< const from j
+      BC_conversion = (BOHR_RADIUS_ANGS**2)
       berryL_factor = BC_const*BC_conversion
       CALL i_bcnk_init(3)
       ALLOCATE (LHC(3, 3, E_cnt))
       LHC = 0.0_DP
-      HC_const = 1
-      HC_conversion = 1
+      HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
+                 *BC_const/omega/nkstot
+      HC_conversion = 1.0_DP/BOHR_RADIUS_CM
       LHC_factor = HC_const*HC_conversion
     END IF
     !... Relativistic SLI
