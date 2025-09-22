@@ -109,9 +109,9 @@ PROGRAM i_berry
   END IF
   IF (lorb) THEN
     DEALLOCATE (A_mat, L_mat)
-    IF (.NOT. ALLOCATED(BC_mat)) &
+    IF (ALLOCATED(BC_mat)) &
       DEALLOCATE (BC_mat)
-    IF (.NOT. ALLOCATED(Anti_mat)) &
+    IF (ALLOCATED(Anti_mat)) &
       DEALLOCATE (Anti_mat)
   END IF
 
