@@ -68,7 +68,7 @@ SUBROUTINE i_simple_spin_fin()
   USE mp_global, ONLY: inter_pool_comm, intra_bgrp_comm
   USE klist, ONLY: nkstot
   USE scf, ONLY: rho
-  USE lsda_mod, ONLY: lsda
+  USE lsda_mod, ONLY: lsda, isk
   USE noncollin_module, ONLY: noncolin
   USE fft_base, ONLY: dfftp
   USE cell_base, ONLY: omega
@@ -77,8 +77,8 @@ SUBROUTINE i_simple_spin_fin()
   USE e_wvfct, ONLY: nbnd, nks
   USE i_simple_vars, ONLY: lQE, var_pol, var_nk, unit_factor
   IMPLICIT NONE
-  INTEGER::iir, idx, ibnd, iks
-  INTEGER::iunit = 151
+  INTEGER::iir, idx, ibnd, iks, ikup, ikdw
+  INTEGER::iunit1 = 151, iunit2 = 152
   REAL(DP)::simple_spin(nbnd, nkstot)
   !
   CALL mp_sum(becsum, inter_pool_comm)
@@ -107,14 +107,36 @@ SUBROUTINE i_simple_spin_fin()
     CALL mp_sum(var_pol, inter_pool_comm)
     CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
 
-    OPEN (unit=iunit, file='Spin.dat')
-    WRITE (iunit, '(A)') '# ibnd, iks, spin'
-    DO ibnd = 1, nbnd
-      DO iks = 1, nkstot
-        WRITE (iunit, '(I5, I5, F15.6)') ibnd, iks, simple_spin(ibnd, iks)
+    IF (.NOT. lsda) THEN
+      OPEN (unit=iunit1, file='Spin.dat')
+      WRITE (iunit1, '(A)') '# ibnd, iks, spin'
+      DO ibnd = 1, nbnd
+        DO iks = 1, nkstot
+          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, simple_spin(ibnd, iks)
+        END DO
       END DO
-    END DO
-    CLOSE (iunit)
+      CLOSE (iunit1)
+    ELSE
+      OPEN (unit=iunit1, file='Spin.up.dat')
+      OPEN (unit=iunit2, file='Spin.dw.dat')
+      WRITE (iunit1, '(A)') '# ibnd, iks, spin'
+      WRITE (iunit2, '(A)') '# ibnd, iks, spin'
+      DO ibnd = 1, nbnd
+        ikup = 0
+        ikdw = 0
+        DO iks = 1, nkstot
+          IF (isk(iks) == 1) THEN
+            ikup = ikup + 1
+            WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, simple_spin(ibnd, iks)
+          ELSE
+            ikdw = ikdw + 1
+            WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, simple_spin(ibnd, iks)
+          END IF
+        END DO
+      END DO
+      CLOSE (iunit1)
+      CLOSE (iunit2)
+    END IF
     DEALLOCATE (var_nk)
   END IF
   !

@@ -62,7 +62,7 @@ SUBROUTINE i_simple_rxp_body(iks)
   INTEGER::ibnd
   COMPLEX(DP)::rxp_mat(nbnd, nbnd, 3)
   !
-  CALL i_rxp_psi(rxp_mat, iks)
+  CALL i_rxp_mat(rxp_mat, iks)
   DO ibnd = 1, nbnd
     var_nk(ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 3), DP)
   END DO
@@ -72,11 +72,12 @@ SUBROUTINE i_simple_oam_fin()
   USE kinds, ONLY: DP
   USE klist, ONLY: nkstot
   USE io_files, ONLY: ionode
-  USE e_wvfct, ONLY: nbnd, nks
+  USE lsda_mod, ONLY: isk
+  USE e_wvfct, ONLY: nbnd, nks, lsda
   USE i_simple_vars, ONLY: var_nk, unit_factor
   IMPLICIT NONE
-  INTEGER::ibnd, iks
-  INTEGER, PARAMETER::iunit = 152
+  INTEGER::ibnd, iks, ikup, ikdw
+  INTEGER, PARAMETER::iunit1 = 152, iunit2 = 153
   REAL(DP)::oam(nbnd, nkstot)
   !
   var_nk = var_nk*unit_factor
@@ -86,13 +87,36 @@ SUBROUTINE i_simple_oam_fin()
     RETURN
   END IF
 
-  OPEN (unit=iunit, file='OAM.dat')
-  WRITE (iunit, '(A)') '# ibnd, iks, oam'
-  DO ibnd = 1, nbnd
-    DO iks = 1, nkstot
-      WRITE (iunit, '(I5, I5, F15.6)') ibnd, iks, oam(ibnd, iks)
+  IF (.NOT. lsda) THEN
+    OPEN (unit=iunit1, file='OAM.dat')
+    WRITE (iunit1, '(A)') '# ibnd, iks, oam'
+    DO ibnd = 1, nbnd
+      DO iks = 1, nkstot
+        WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, oam(ibnd, iks)
+      END DO
     END DO
-  END DO
-  CLOSE (iunit)
-  DEALLOCATE (var_nk)
+    CLOSE (iunit1)
+    DEALLOCATE (var_nk)
+  ELSE
+    OPEN (unit=iunit1, file='OAM.up.dat')
+    OPEN (unit=iunit2, file='OAM.dw.dat')
+    WRITE (iunit1, '(A)') '# ibnd, iks, oam'
+    WRITE (iunit2, '(A)') '# ibnd, iks, oam'
+    DO ibnd = 1, nbnd
+      ikup = 0
+      ikdw = 0
+      DO iks = 1, nkstot
+        IF (isk(iks) == 1) THEN
+          ikup = ikup + 1
+          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, oam(ibnd, iks)
+        ELSE
+          ikdw = ikdw + 1
+          WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, oam(ibnd, iks)
+        END IF
+      END DO
+    END DO
+    CLOSE (iunit1)
+    CLOSE (iunit2)
+    DEALLOCATE (var_nk)
+  END IF
 END SUBROUTINE i_simple_oam_fin
