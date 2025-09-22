@@ -51,7 +51,8 @@ CONTAINS
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd)
     INTEGER, INTENT(IN)::iks
-    INTEGER::ibnd, ipol, ipw
+    INTEGER, INTENT(IN)::ipol
+    INTEGER::ibnd, ipw
     COMPLEX(DP)::k_val, kg_val
     k_val = xk(ipol, iks)
     DO ipw = 1, npw
