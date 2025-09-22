@@ -198,7 +198,7 @@ CONTAINS
         IF (l2D) THEN !> Chern
           CALL i_write_HC('Chern', AHC)
         ELSE !> AHC
-          CALL i_write_HC('AHC', AHC, 'S/cm')
+          CALL i_write_HC('ahc', AHC, 'S/cm')
         END IF
         DEALLOCATE (AHC)
       END IF
@@ -210,7 +210,7 @@ CONTAINS
       CALL i_write_Berry_pol(berryS_kc, berryS_factor, 'S', '(hbar)(Angstrom^2)')
       DEALLOCATE (berryS_kc)
       IF (E_cnt /= 0) THEN
-        CALL i_write_HC_pol(SHC, SHC_factor, 'SHC', '(hbar/e)(S/cm)')
+        CALL i_write_HC_pol(SHC, SHC_factor, 'S', '(hbar/e)(S/cm)')
         DEALLOCATE (SHC)
       END IF
     END IF
@@ -220,7 +220,7 @@ CONTAINS
       CALL i_write_Berry_pol(berryL_kc, berryL_factor, 'L', '(hbar)(Angstrom^2)')
       DEALLOCATE (berryL_kc)
       IF (E_cnt /= 0) THEN
-        CALL i_write_HC_pol(LHC, LHC_factor, 'LHC', '(hbar/e)(S/cm)')
+        CALL i_write_HC_pol(LHC, LHC_factor, 'L', '(hbar/e)(S/cm)')
         DEALLOCATE (LHC)
       END IF
     END IF
@@ -251,10 +251,10 @@ CONTAINS
       CHARACTER(LEN=*), INTENT(IN)::units
       AOHC = AOHC*AOHC_factor
       IF (noncolin) THEN
-        CALL i_write_HC(prefix//'x_', AOHC(1, :, :), units)
-        CALL i_write_HC(prefix//'y_', AOHC(2, :, :), units)
+        CALL i_write_HC(prefix//'x_hc', AOHC(1, :, :), units)
+        CALL i_write_HC(prefix//'y_hc', AOHC(2, :, :), units)
       END IF
-      CALL i_write_HC(prefix//'z_', AOHC(3, :, :), units)
+      CALL i_write_HC(prefix//'z_hc', AOHC(3, :, :), units)
     END SUBROUTINE i_write_HC_pol
     !
     SUBROUTINE i_write_Berry(prefix, data_bc, units)
