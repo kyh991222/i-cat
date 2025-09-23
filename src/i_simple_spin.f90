@@ -75,7 +75,7 @@ SUBROUTINE i_simple_spin_fin()
   USE uspp, ONLY: okvan, becsum
   USE becmod, ONLY: deallocate_bec_type, becp
   USE e_wvfct, ONLY: nbnd, nks
-  USE i_simple_vars, ONLY: lQE, var_pol, var_nk, unit_factor
+  USE i_simple_vars, ONLY: lQE, var_pol, var_nk
   IMPLICIT NONE
   INTEGER::iir, idx, ibnd, iks, ikup, ikdw
   INTEGER::iunit1 = 151, iunit2 = 152
@@ -99,16 +99,14 @@ SUBROUTINE i_simple_spin_fin()
       END DO
     END IF
     var_pol = var_pol*omega/(dfftp%nr1*dfftp%nr2*dfftp%nr3)
-    var_pol = var_pol*unit_factor
     CALL mp_sum(var_pol, intra_bgrp_comm)
   ELSE
-    var_pol = var_pol*unit_factor
-    var_nk = var_nk*unit_factor
     CALL mp_sum(var_pol, inter_pool_comm)
     CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
 
     IF (.NOT. lsda) THEN
       OPEN (unit=iunit1, file='Spin.dat')
+      WRITE (iunit1, '(A)') '# Units: hbar/2 (spin), mu_B(m_spin)'
       WRITE (iunit1, '(A)') '# ibnd, iks, spin'
       DO ibnd = 1, nbnd
         DO iks = 1, nkstot
@@ -119,6 +117,8 @@ SUBROUTINE i_simple_spin_fin()
     ELSE
       OPEN (unit=iunit1, file='Spin.up.dat')
       OPEN (unit=iunit2, file='Spin.dw.dat')
+      WRITE (iunit1, '(A)') '# Units: hbar/2 (spin), mu_B(m_spin)'
+      WRITE (iunit2, '(A)') '# Units: hbar/2 (spin), mu_B(m_spin)'
       WRITE (iunit1, '(A)') '# ibnd, iks, spin'
       WRITE (iunit2, '(A)') '# ibnd, iks, spin'
       DO ibnd = 1, nbnd

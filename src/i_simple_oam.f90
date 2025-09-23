@@ -74,13 +74,12 @@ SUBROUTINE i_simple_oam_fin()
   USE io_files, ONLY: ionode
   USE lsda_mod, ONLY: isk
   USE e_wvfct, ONLY: nbnd, nks, lsda
-  USE i_simple_vars, ONLY: var_nk, unit_factor
+  USE i_simple_vars, ONLY: var_nk
   IMPLICIT NONE
   INTEGER::ibnd, iks, ikup, ikdw
   INTEGER, PARAMETER::iunit1 = 152, iunit2 = 153
   REAL(DP)::oam(nbnd, nkstot)
   !
-  var_nk = var_nk*unit_factor
   CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
   IF (.NOT. ionode) THEN
     DEALLOCATE (var_nk)
@@ -89,6 +88,7 @@ SUBROUTINE i_simple_oam_fin()
 
   IF (.NOT. lsda) THEN
     OPEN (unit=iunit1, file='OAM.dat')
+    WRITE (iunit1, '(A)') '# Units: hbar/2 (spin), mu_B(m_orb)'
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd
       DO iks = 1, nkstot
@@ -100,6 +100,8 @@ SUBROUTINE i_simple_oam_fin()
   ELSE
     OPEN (unit=iunit1, file='OAM.up.dat')
     OPEN (unit=iunit2, file='OAM.dw.dat')
+    WRITE (iunit1, '(A)') '# Units: hbar/2 (spin), mu_B(m_orb)'
+    WRITE (iunit2, '(A)') '# Units: hbar/2 (spin), mu_B(m_orb)'
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     WRITE (iunit2, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd

@@ -6,8 +6,6 @@ MODULE i_simple_vars
   INTEGER::cal_num
   LOGICAL::lMix = .FALSE. !< to compute (pi_p * pi_NL) contribution
   LOGICAL::lQE = .FALSE. !< use QE form
-  CHARACTER(LEN=10)::units = 'mu_B' !< units for output
-  REAL(DP)::unit_factor !< factor for units
   REAL(DP)::var_pol(3)
   REAL(DP), ALLOCATABLE::var_nk(:, :)
 CONTAINS
@@ -28,7 +26,7 @@ CONTAINS
       calculation, eps, lMix, &
       lQE, & !< spin
       lMomentum, lNonlocal, lUS, & !< ppsi
-      E_fermi, temperature, units
+      E_fermi, temperature
     ! read
     CALL e_open_stdin()
     IF (ionode) READ (qestdin, icat_simple, IOSTAT=ios)
@@ -58,7 +56,6 @@ CONTAINS
     CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
-    CALL mp_bcast(units, ionode_id, intra_image_comm)
     ! check
     IF (cal_num < 0) THEN
       CALL errore("i_simple_init", "input calculation('" &
@@ -73,14 +70,6 @@ CONTAINS
         CALL errore("i_simple_init", &
                     "lMix is true, but not implemented.", 1)
     END IF
-    SELECT CASE (TRIM(units))
-    CASE ('none')
-      unit_factor = 1.0_DP
-    CASE ('bohr_magneton', 'bohr magnetons', 'mu_B', 'mu_Bohr')
-      unit_factor = e
-    CASE DEFAULT
-      CALL errore("i_simple_init", "units='"//TRIM(units)//"' is not proper.", 1)
-    END SELECT
     ! read file
     tmp_dir = trimcheck(outdir)
     prefix_ = TRIM(prefix)
