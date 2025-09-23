@@ -105,6 +105,100 @@ SUBROUTINE i_Lmat_diag(p_mat1, p_mat2, L_mat, iks)
     END DO
   END DO
 END SUBROUTINE i_Lmat_diag
+!> L_nn = Im <r_a u_nk | (E_nk-H) | r_b u_nk>
+SUBROUTINE i_Lmat_rHr(Lmat, iks)
+  USE kinds, ONLY: DP
+  USE fft_types, ONLY: fft_index_to_3d
+  USE fft_base, ONLY: dffts
+  USE fft_wave, ONLY: wave_g2r, wave_r2g
+  USE cell_base, ONLY: at, alat
+  USE ions_base, ONLY: tau, amass, nat, ityp, cdmi, ions_cofmass
+  USE wvfct, ONLY: et
+  USE e_const, ONLY: zi
+  USE e_var, ONLY: eps, eta
+  USE e_wvfct, ONLY: nbnd, evc, npw, npwx, igk_k, npol, noncolin
+  USE uspp, ONLY: nkb
+  USE becmod, ONLY: allocate_bec_type, deallocate_bec_type, becp
+  IMPLICIT NONE
+  REAL(DP), INTENT(OUT)::Lmat(nbnd, 3)
+  INTEGER, INTENT(IN)::iks
+  INTEGER::iir, i0, j0, k0, ipol, jpol, kpol, ibnd, ipw
+  LOGICAL::offrange
+  REAL(DP)::pos_s(dffts%nnr, 3)
+  COMPLEX(DP)::evc_r(dffts%nnr, npol)
+  COMPLEX(DP)::r_psi_r(dffts%nnr, 3, npol)
+  COMPLEX(DP)::r_psi_G(npwx*npol, 1, 3)
+  COMPLEX(DP)::Hr_psi(npwx*npol, 1, 3)
+  Lmat = 0.0_DP
+  CALL allocate_bec_type(nkb, nbnd, becp)
+  ! compute r
+  CALL ions_cofmass(tau, amass, nat, ityp, cdmi)
+  pos_s = 0.0_DP
+  DO iir = 1, dffts%nnr
+    CALL fft_index_to_3d(iir, dffts, i0, j0, k0, offrange)
+    IF (offrange) CYCLE
+    DO kpol = 1, 3
+      pos_s(iir, kpol) = (REAL(i0 - 1, DP)/REAL(dffts%nr1, DP)*at(kpol, 1) &
+                          + REAL(j0 - 1, DP)/REAL(dffts%nr2, DP)*at(kpol, 2) &
+                          + REAL(k0 - 1, DP)/REAL(dffts%nr3, DP)*at(kpol, 3) &
+                          - cdmi(kpol))*alat !< center of mass
+    END DO
+  END DO
+  DO ibnd = 1, nbnd
+    ! compute |u> in r
+    CALL wave_g2r(evc(1:npw, ibnd:ibnd), &
+                  evc_r(:, 1), dffts, igk=igk_k(:, iks))
+    IF (noncolin) &
+      CALL wave_g2r(evc(1:npw, ibnd:ibnd), &
+                    evc_r(:, 1), dffts, igk=igk_k(:, iks))
+    ! compute r|u>
+    DO kpol = 1, 3
+      DO iir = 1, dffts%nnr
+        r_psi_r(iir, kpol, 1) = pos_s(iir, kpol)*evc_r(iir, 1)
+        IF (noncolin) THEN
+          r_psi_r(iir, kpol, 2) = pos_s(iir, kpol)*evc_r(iir, 2)
+        END IF
+      END DO
+    END DO
+    ! compute r|u> in k
+    DO kpol = 1, 3
+      CALL wave_r2g(r_psi_r(:, 1, 1), r_psi_G(1:npw, 1:1, kpol), dffts, igk=igk_k(:, iks))
+      IF (noncolin) &
+        CALL wave_r2g(r_psi_r(:, 1, 2), r_psi_G(npwx + 1:npwx + npw, 1:1, kpol), dffts, igk=igk_k(:, iks))
+    END DO
+    ! compute Hr|u>
+    DO kpol = 1, 3
+      CALL h_psi(npwx, npw, 1, r_psi_G(:, :, kpol), Hr_psi(:, :, kpol))
+    END DO
+    DO kpol = 1, 3
+      ipol = MOD(kpol, 3) + 1
+      jpol = MOD(kpol + 1, 3) + 1
+      DO ipw = 1, npw
+        ! <u|rr|u> term
+        Lmat(ibnd, kpol) = &
+          Lmat(ibnd, kpol) + et(ibnd, iks) &
+          *AIMAG(CONJG(r_psi_G(ipw, 1, ipol))*r_psi_G(ipw, 1, jpol) &
+                 - CONJG(r_psi_G(ipw, 1, jpol))*r_psi_G(ipw, 1, ipol))
+        IF (noncolin) THEN
+          Lmat(ibnd, kpol) = &
+            Lmat(ibnd, kpol) + et(ibnd, iks) &
+            *AIMAG(CONJG(r_psi_G(npwx + ipw, 1, ipol))*r_psi_G(npwx + ipw, 1, jpol) &
+                   - CONJG(r_psi_G(npwx + ipw, 1, jpol))*r_psi_G(npwx + ipw, 1, ipol))
+        END IF
+        ! <u|rHr|u> term
+        Lmat(ibnd, kpol) = &
+          Lmat(ibnd, kpol) - AIMAG(CONJG(r_psi_G(ipw, 1, ipol))*Hr_psi(ipw, 1, jpol) &
+                                   - CONJG(r_psi_G(ipw, 1, jpol))*Hr_psi(ipw, 1, ipol))
+        IF (noncolin) THEN
+          Lmat(ibnd, kpol) = &
+            Lmat(ibnd, kpol) - AIMAG(CONJG(r_psi_G(npwx + ipw, 1, ipol))*Hr_psi(npwx + ipw, 1, jpol) &
+                                     - CONJG(r_psi_G(npwx + ipw, 1, jpol))*Hr_psi(npwx + ipw, 1, ipol))
+        END IF
+      END DO
+    END DO
+  END DO
+  CALL deallocate_bec_type(becp)
+END SUBROUTINE i_Lmat_rHr
 
 !> L = r x p
 !> Apply L operator with r and p operators

@@ -1,11 +1,13 @@
 SUBROUTINE iks_start(iks, code)
   USE kinds, ONLY: DP
+  USE wvfct, ONLY: current_k
   USE lsda_mod, ONLY: lsda, current_spin, isk
   USE e_wvfct, ONLY: npw, ngk, get_evc
   IMPLICIT NONE
   INTEGER, INTENT(IN)::iks
   CHARACTER(LEN=*), INTENT(IN) :: code
   npw = ngk(iks)
+  current_k = iks
   IF (lsda) current_spin = isk(iks)
   IF (MOD(iks, 25) == 1) CALL print_iks(iks - 1, code)
   !

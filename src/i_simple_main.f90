@@ -48,6 +48,8 @@ CONTAINS
       CALL i_simple_oam_init()
     CASE (3) ! rxp
       CALL i_simple_oam_init()
+    CASE (4) ! rHr
+      CALL i_simple_oam_init()
     END SELECT
   END SUBROUTINE i_simple_calc_init
 ! ================================================== !
@@ -62,6 +64,8 @@ CONTAINS
       CALL i_simple_oam_body(iks)
     CASE (3) ! rxp
       CALL i_simple_rxp_body(iks)
+    CASE (4) !rHr
+      CALL i_simple_rHr_body(iks)
     END SELECT
   END SUBROUTINE i_simple_calc_body
 ! ================================================== !
@@ -74,6 +78,8 @@ CONTAINS
     CASE (2) ! OAM
       CALL i_simple_oam_fin()
     CASE (3) ! rxp
+      CALL i_simple_oam_fin()
+    CASE (4) ! rHr
       CALL i_simple_oam_fin()
     END SELECT
   END SUBROUTINE i_simple_calc_fin

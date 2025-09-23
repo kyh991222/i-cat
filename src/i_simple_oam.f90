@@ -77,6 +77,25 @@ SUBROUTINE i_simple_rxp_body(iks)
     var_nk(ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 3), DP)
   END DO
 END SUBROUTINE i_simple_rxp_body
+SUBROUTINE i_simple_rHr_body(iks)
+  USE kinds, ONLY: DP
+  USE e_wvfct, ONLY: nbnd
+  USE e_Ef, ONLY: e_get_wg
+  USE i_simple_vars, ONLY: var_nk, var_pol
+  IMPLICIT NONE
+  INTEGER, INTENT(IN)::iks
+  INTEGER::ibnd
+  REAL(DP)::wg
+  REAL(DP)::rHr_mat(nbnd, 3)
+  !
+  CALL i_Lmat_rHr(rHr_mat, iks)
+  DO ibnd = 1, nbnd
+    wg = e_get_wg(ibnd, iks)
+    IF (wg > 1.0D-12) &
+      var_pol(1:3) = var_pol(1:3) + wg*rHr_mat(ibnd, 1:3)
+    var_nk(ibnd, iks) = rHr_mat(ibnd, 3)
+  END DO
+END SUBROUTINE i_simple_rHr_body
 ! ================================================== !
 SUBROUTINE i_simple_oam_fin()
   USE kinds, ONLY: DP

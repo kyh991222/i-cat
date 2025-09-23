@@ -32,21 +32,10 @@ CONTAINS
     IF (ionode) READ (qestdin, icat_simple, IOSTAT=ios)
     CALL check_namelist_read(ios, qestdin, 'icat_simple')
     CALL e_close_stdin()
-    ! set default
-    SELECT CASE (TRIM(calculation))
-    CASE ('spin')
-      cal_num = 1
-    CASE ('OAM')
-      cal_num = 2
-    CASE ('rxp')
-      cal_num = 3
-    CASE DEFAULT
-      cal_num = -1
-    END SELECT
     ! bcast
     CALL mp_bcast(prefix, ionode_id, intra_image_comm)
     CALL mp_bcast(outdir, ionode_id, intra_image_comm)
-    CALL mp_bcast(cal_num, ionode_id, intra_image_comm)
+    CALL mp_bcast(calculation, ionode_id, intra_image_comm)
     CALL mp_bcast(eps, ionode_id, intra_image_comm)
     CALL mp_bcast(lMix, ionode_id, intra_image_comm)
     CALL mp_bcast(lQE, ionode_id, intra_image_comm)
@@ -57,10 +46,20 @@ CONTAINS
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     ! check
-    IF (cal_num < 0) THEN
+    SELECT CASE (TRIM(calculation))
+    CASE ('spin')
+      cal_num = 1
+    CASE ('OAM')
+      cal_num = 2
+    CASE ('rxp')
+      cal_num = 3
+    CASE ('rHr')
+      cal_num = 4
+      CALL errore("i_simple_init", "rHr is deprecated.", 1)
+    CASE DEFAULT
       CALL errore("i_simple_init", "input calculation('" &
                   //TRIM(calculation)//"') is not proper.", 1)
-    END IF
+    END SELECT
     CALL i_ppsi_init()
     IF (lMix) THEN
       IF (.NOT. (lMomentum .AND. lNonlocal)) &
