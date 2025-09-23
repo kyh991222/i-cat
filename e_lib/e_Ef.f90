@@ -60,4 +60,13 @@ CONTAINS
     END IF
     degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
   END SUBROUTINE e_calc_degauss
+  ! ================================================== !
+  FUNCTION e_get_wg(ibnd, iks) RESULT(wg)
+    USE klist, ONLY: wk
+    USE wvfct, ONLY: et
+    REAL(DP)::wg
+    INTEGER, INTENT(IN)::ibnd, iks
+    REAL(DP), EXTERNAL::wgauss
+    wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)
+  END FUNCTION e_get_wg
 END MODULE e_Ef

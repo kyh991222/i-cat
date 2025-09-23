@@ -29,7 +29,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   USE uspp, ONLY: okvan, nkb, vkb
   USE uspp_init, ONLY: init_us_2
   USE wvfct, ONLY: et
-  USE e_Ef, ONLY: E_fermi, degauss
+  USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npw, igk_k, evc, nbnd
   USE i_simple_vars, ONLY: lQE, var_pol, var_nk
   IMPLICIT NONE
@@ -38,13 +38,12 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   INTEGER, INTENT(IN)::iks
   INTEGER::apol, ibnd
   REAL(DP)::wg
-  REAL(DP), EXTERNAL::wgauss
   !
   IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
   IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
   !
   IF (lQE) THEN
-    CALL e_calc_rho_r_k(evc, iks, E_fermi, degauss)
+    CALL e_calc_rho_r_k(evc, iks)
   ELSE
     DO apol = 1, 3
       IF (lsda .AND. apol /= 3) CYCLE
@@ -52,7 +51,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
       CALL i_observ_G_diag(evc, O_psi, O_mat)
 
       DO ibnd = 1, nbnd
-        wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)
+        wg = e_get_wg(ibnd, iks)
         var_pol(apol) = var_pol(apol) + wg*DBLE(O_mat(ibnd))
         var_nk(ibnd, iks) = DBLE(O_mat(ibnd))
       END DO

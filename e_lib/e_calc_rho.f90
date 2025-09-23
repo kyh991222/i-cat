@@ -17,7 +17,7 @@ SUBROUTINE e_get_rho(rho_loc, nrxxs_loc, w1_loc, psic_loc)
   !$omp end parallel do
 END SUBROUTINE e_get_rho
 ! ================================================== !
-SUBROUTINE e_calc_rho_r_k(psi_, iks, E_fermi, degauss)
+SUBROUTINE e_calc_rho_r_k(psi_, iks)
   USE kinds, ONLY: DP
   USE fft_wave, ONLY: wave_g2r
   USE fft_base, ONLY: dffts
@@ -28,34 +28,31 @@ SUBROUTINE e_calc_rho_r_k(psi_, iks, E_fermi, degauss)
   USE cell_base, ONLY: omega
   USE lsda_mod, ONLY: current_spin
   USE e_wvfct, ONLY: nbnd, npwx, npw, npol, noncolin
+  USE e_Ef, ONLY: e_get_wg
   !
   USE klist, ONLY: wk
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
   INTEGER, INTENT(IN) :: iks
-  REAL(DP), INTENT(IN)::E_fermi, degauss
   INTEGER::ibnd, ipol, iir
   COMPLEX(DP)::tmp_psi
   REAL(DP), EXTERNAL::wgauss
-  REAL(DP)::wg(nbnd)
-  !
-  DO ibnd = 1, nbnd
-    wg(ibnd) = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)/omega
-  END DO
+  REAL(DP)::wg
   !
   IF (noncolin) THEN
     DO ibnd = 1, nbnd
+      wg = e_get_wg(ibnd, iks)/omega
       CALL wave_g2r(psi_(1:npw, ibnd:ibnd), psic_nc(:, 1), &
                     dffts, igk=igk_k(:, iks))
       CALL wave_g2r(psi_(npwx + 1:npwx + npw, ibnd:ibnd), &
                     psic_nc(:, 2), dffts, igk=igk_k(:, iks))
       !... total
       DO ipol = 1, npol
-        CALL e_get_rho(rho%of_r(:, 1), dffts%nnr, wg(ibnd), psic_nc(:, ipol))
+        CALL e_get_rho(rho%of_r(:, 1), dffts%nnr, wg, psic_nc(:, ipol))
       END DO
       !... xyz
       DO iir = 1, dffts%nnr
-        rho%of_r(iir, 4) = rho%of_r(iir, 4) + wg(ibnd)* &
+        rho%of_r(iir, 4) = rho%of_r(iir, 4) + wg* &
                            (DBLE(psic_nc(iir, 1))**2 + AIMAG(psic_nc(iir, 1))**2 &
                             - DBLE(psic_nc(iir, 2))**2 - AIMAG(psic_nc(iir, 2))**2)
       END DO
@@ -63,14 +60,15 @@ SUBROUTINE e_calc_rho_r_k(psi_, iks, E_fermi, degauss)
                  psic_nc(1:dffts%nnr, 1), dffts%nnr, &
                  psic_nc(1:dffts%nnr, 2), dffts%nnr, &
                  (0.0D0, 0.0D0), tmp_psi, 1)
-      rho%of_r(iir, 2) = rho%of_r(iir, 2) + wg(ibnd)*2*DBLE(tmp_psi)
-      rho%of_r(iir, 3) = rho%of_r(iir, 3) + wg(ibnd)*2*AIMAG(tmp_psi)
+      rho%of_r(iir, 2) = rho%of_r(iir, 2) + wg*2*DBLE(tmp_psi)
+      rho%of_r(iir, 3) = rho%of_r(iir, 3) + wg*2*AIMAG(tmp_psi)
     END DO
   ELSE
     DO ibnd = 1, nbnd
+      wg = e_get_wg(ibnd, iks)/omega
       CALL wave_g2r(psi_(1:npw, ibnd:ibnd), psic, dffts, &
                     igk=igk_k(:, iks))
-      CALL e_get_rho(rho%of_r(:, current_spin), dffts%nnr, wg(ibnd), psic)
+      CALL e_get_rho(rho%of_r(:, current_spin), dffts%nnr, wg, psic)
     END DO
   END IF
 END SUBROUTINE e_calc_rho_r_k
