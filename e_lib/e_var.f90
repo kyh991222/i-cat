@@ -2,6 +2,7 @@ MODULE e_var
   USE kinds, ONLY: DP
   IMPLICIT NONE
   REAL(DP)::eps = 1.0D-8 !< small value (avoid division by zero)
+  REAL(DP)::eta = 1.0D-12 !< small value for i*eta in denominators
   LOGICAL::lUS = .TRUE. !< to force okvan
 CONTAINS
   SUBROUTINE e_var_setup()

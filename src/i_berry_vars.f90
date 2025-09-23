@@ -3,7 +3,6 @@ MODULE i_berry_vars
   USE e_const, ONLY: inf_real
   IMPLICIT NONE
   PUBLIC
-  REAL(DP)::eta = 1.0D-12
   !... Anomalous Hall Conductivity
   REAL(DP), PRIVATE::E_min, E_max
   REAL(DP)::Emin_Ry, Emax_Ry
@@ -18,22 +17,23 @@ MODULE i_berry_vars
   INTEGER::current_berry = 0
   !< for iubcnk factor. \
   !< 1: ordinary, 2: spin, 3: orbital, 4: relativistic SLI
-  !... ordinary
+  ! "O": Operator
+  !... "": ordinary
   LOGICAL::lberry = .FALSE.
   REAL(DP), ALLOCATABLE::berry_kc(:, :) !< (c,k) Omega_c(k)
   REAL(DP), ALLOCATABLE::AHC(:, :) !< (c,E) sigma_c(E)
   REAL(DP):: berry_factor, AHC_factor
-  !... spin
+  !... "S": spin
   LOGICAL::lspin = .FALSE.
   REAL(DP), ALLOCATABLE::berryS_kc(:, :, :) !< (alpha,c,k) Omega_c^S,alpha(k)
   REAL(DP), ALLOCATABLE::SHC(:, :, :) !< (alpha,c,E) sigma_c^S,alpha(E)
   REAL(DP):: berryS_factor, SHC_factor
-  !... orbital
+  !... "L": orbital
   LOGICAL::lorb = .FALSE.
   REAL(DP), ALLOCATABLE::berryL_kc(:, :, :) !< (alpha,c,k) Omega_c^L,alpha(k)
   REAL(DP), ALLOCATABLE::LHC(:, :, :) !< (alpha,c,E) sigma_c^L,alpha(E)
   REAL(DP):: berryL_factor, LHC_factor
-  !... relativistic SLI
+  !... "R": relativistic SLI
   LOGICAL::lSLI = .FALSE.
   REAL(DP), ALLOCATABLE::berryR_kc(:, :, :) !< (alpha,c,k) Omega_c^Lambda,alpha(k)
   REAL(DP), ALLOCATABLE::RHC(:, :, :) !< (alpha,c,E) sigma_c^Lambda,alpha(E)
@@ -47,7 +47,7 @@ CONTAINS
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_Ef, ONLY: E_fermi, temperature
-    USE e_var, ONLY: lUS
+    USE e_var, ONLY: lUS, eta
     USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
@@ -101,6 +101,7 @@ CONTAINS
     USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
     USE e_const, ONLY: m_inv, e
+    USE e_var, ONLY: eta
     USE e_Ef, ONLY: E_fermi
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion

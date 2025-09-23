@@ -43,6 +43,8 @@ SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
   USE wvfct, ONLY: et
   USE e_var, ONLY: eps
   USE e_wvfct, ONLY: nbnd
+  USE e_const, ONLY: zi
+  USE e_var, ONLY: eta
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::p_mat1(nbnd, nbnd, 3)
   COMPLEX(DP), INTENT(IN)::p_mat2(nbnd, nbnd, 3)
@@ -67,7 +69,7 @@ SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
           L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
                                     + AIMAG((p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, jbnd, jpol) &
                                              - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, jbnd, ipol)) &
-                                            *(1.D0/dE_kn + 1.D0/dE_km))
+                                            *(1.D0/(dE_kn + zi*eta) + 1.D0/(dE_km + zi*eta)))
         END DO
       END DO
     END DO
