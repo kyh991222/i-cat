@@ -1,4 +1,4 @@
-e_calc_rho.o : e_wvfct.o 
+e_calc_rho.o : e_Ef.o e_wvfct.o 
 e_commutator_Hx_psi.o : 
 e_const.o : 
 e_Ef.o : e_const.o 

@@ -11,8 +11,9 @@ SUBROUTINE i_simple_oam_body(iks)
   USE kinds, ONLY: DP
   USE uspp, ONLY: okvan
   USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
+  USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npwx, npol, nbnd, evc
-  USE i_simple_vars, ONLY: var_nk, lMix
+  USE i_simple_vars, ONLY: var_nk, var_pol, lMix
   IMPLICIT NONE
   LOGICAL::okvan_tmp
   INTEGER, INTENT(IN)::iks
@@ -22,6 +23,7 @@ SUBROUTINE i_simple_oam_body(iks)
   REAL(DP)::L_mat1(nbnd, 3)
   COMPLEX(DP), ALLOCATABLE::p_mat2(:, :, :)
   REAL(DP), ALLOCATABLE::L_mat2(:, :)
+  REAL(DP)::wg
   !
   IF (.NOT. lmix) THEN
     CALL i_compute_pmat(evc, p_psi, p_mat1, iks)
@@ -50,36 +52,46 @@ SUBROUTINE i_simple_oam_body(iks)
   END IF
 
   DO ibnd = 1, nbnd
+    wg = e_get_wg(ibnd, iks)
+    var_pol(1:3) = var_pol(1:3) + wg*L_mat1(ibnd, 1:3)
     var_nk(ibnd, iks) = L_mat1(ibnd, 3)
   END DO
 END SUBROUTINE i_simple_oam_body
 SUBROUTINE i_simple_rxp_body(iks)
   USE kinds, ONLY: DP
   USE e_wvfct, ONLY: nbnd
-  USE i_simple_vars, ONLY: var_nk
+  USE e_Ef, ONLY: e_get_wg
+  USE i_simple_vars, ONLY: var_nk, var_pol
   IMPLICIT NONE
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd
+  REAL(DP)::wg
   COMPLEX(DP)::rxp_mat(nbnd, nbnd, 3)
   !
   CALL i_rxp_mat(rxp_mat, iks)
   DO ibnd = 1, nbnd
+    wg = e_get_wg(ibnd, iks)
+    var_pol(1:3) = var_pol(1:3) + wg*REAL(rxp_mat(ibnd, ibnd, 1:3), DP)
     var_nk(ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 3), DP)
   END DO
 END SUBROUTINE i_simple_rxp_body
 ! ================================================== !
 SUBROUTINE i_simple_oam_fin()
   USE kinds, ONLY: DP
+  USE mp, ONLY: mp_sum
+  USE mp_pools, ONLY: inter_pool_comm
+  USE io_files, ONLY: stdout
   USE klist, ONLY: nkstot
   USE io_files, ONLY: ionode
   USE lsda_mod, ONLY: isk
   USE e_wvfct, ONLY: nbnd, nks, lsda
-  USE i_simple_vars, ONLY: var_nk
+  USE i_simple_vars, ONLY: var_nk, var_pol
   IMPLICIT NONE
-  INTEGER::ibnd, iks, ikup, ikdw
+  INTEGER::ibnd, iks, ikup, ikdw, idx
   INTEGER, PARAMETER::iunit1 = 152, iunit2 = 153
   REAL(DP)::oam(nbnd, nkstot)
   !
+  CALL mp_sum(var_pol, inter_pool_comm)
   CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
   IF (.NOT. ionode) THEN
     DEALLOCATE (var_nk)
@@ -121,4 +133,5 @@ SUBROUTINE i_simple_oam_fin()
     CLOSE (iunit2)
     DEALLOCATE (var_nk)
   END IF
+  WRITE (stdout, '(5X, A, 3F15.6)') 'Simple OAM:', (var_pol(idx), idx=1, 3)
 END SUBROUTINE i_simple_oam_fin
