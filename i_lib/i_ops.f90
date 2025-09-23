@@ -52,24 +52,24 @@ SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, jbnd, kbnd
   INTEGER::ipol, jpol, kpol
-  REAL(DP)::dE_km, dE_kn
+  REAL(DP)::dE_mk, dE_nk
   L_mat = 0.0_DP
   DO kpol = 1, 3
     ipol = MOD(kpol, 3) + 1
     jpol = MOD(kpol + 1, 3) + 1
     DO ibnd = 1, nbnd
       DO kbnd = 1, nbnd
-        dE_km = et(kbnd, iks) - et(ibnd, iks)
-        IF (ABS(dE_km) <= eps) CYCLE
+        dE_mk = et(ibnd, iks) - et(kbnd, iks)
+        IF (ABS(dE_mk) <= eps) CYCLE
         DO jbnd = 1, nbnd
-          dE_kn = et(kbnd, iks) - et(jbnd, iks)
-          IF (ABS(dE_kn) <= eps) CYCLE
+          dE_nk = et(jbnd, iks) - et(kbnd, iks)
+          IF (ABS(dE_nk) <= eps) CYCLE
           !
           !
           L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
                                     + AIMAG((p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, jbnd, jpol) &
                                              - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, jbnd, ipol)) &
-                                            *(1.D0/(dE_kn + zi*eta) + 1.D0/(dE_km + zi*eta)))
+                                            *(1.D0/(dE_nk + zi*eta) + 1.D0/(dE_mk + zi*eta)))
         END DO
       END DO
     END DO
@@ -78,7 +78,8 @@ END SUBROUTINE i_Lmat
 SUBROUTINE i_Lmat_diag(p_mat1, p_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
-  USE e_var, ONLY: eps
+  USE e_const, ONLY: zi
+  USE e_var, ONLY: eps, eta
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::p_mat1(nbnd, nbnd, 3)
@@ -87,19 +88,19 @@ SUBROUTINE i_Lmat_diag(p_mat1, p_mat2, L_mat, iks)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, kbnd
   INTEGER::ipol, jpol, kpol
-  REAL(DP)::dE_kn
+  REAL(DP)::dE_nk
   L_mat = 0.0_DP
   DO kpol = 1, 3
     ipol = MOD(kpol, 3) + 1
     jpol = MOD(kpol + 1, 3) + 1
     DO ibnd = 1, nbnd
       DO kbnd = 1, nbnd
-        dE_kn = et(kbnd, iks) - et(ibnd, iks)
-        IF (ABS(dE_kn) <= eps) CYCLE
+        dE_nk = et(ibnd, iks) - et(kbnd, iks)
+        IF (ABS(dE_nk) <= eps) CYCLE
         L_mat(ibnd, kpol) = L_mat(ibnd, kpol) &
                             + AIMAG((p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, ibnd, jpol) &
                                      - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, ibnd, ipol)) &
-                                    *(1.D0/dE_kn + 1.D0/dE_kn))
+                                    *2.D0/(dE_nk + zi*eta))
       END DO
     END DO
   END DO

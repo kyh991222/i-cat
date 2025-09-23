@@ -53,7 +53,8 @@ SUBROUTINE i_simple_oam_body(iks)
 
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
-    var_pol(1:3) = var_pol(1:3) + wg*L_mat1(ibnd, 1:3)
+    IF (wg > 1.0D-12) &
+      var_pol(1:3) = var_pol(1:3) + wg*L_mat1(ibnd, 1:3)
     var_nk(ibnd, iks) = L_mat1(ibnd, 3)
   END DO
 END SUBROUTINE i_simple_oam_body
@@ -71,7 +72,8 @@ SUBROUTINE i_simple_rxp_body(iks)
   CALL i_rxp_mat(rxp_mat, iks)
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
-    var_pol(1:3) = var_pol(1:3) + wg*REAL(rxp_mat(ibnd, ibnd, 1:3), DP)
+    IF (wg > 1.0D-12) &
+      var_pol(1:3) = var_pol(1:3) + wg*REAL(rxp_mat(ibnd, ibnd, 1:3), DP)
     var_nk(ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 3), DP)
   END DO
 END SUBROUTINE i_simple_rxp_body

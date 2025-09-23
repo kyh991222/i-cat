@@ -18,12 +18,12 @@ CONTAINS
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_const, ONLY: e
     USE e_Ef, ONLY: E_fermi, temperature
-    USE e_var, ONLY: eps, lUS
+    USE e_var, ONLY: eps, eta, lUS
     USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_simple/ prefix, outdir, &
-      calculation, eps, lMix, &
+      calculation, eps, eta, lMix, &
       lQE, & !< spin
       lMomentum, lNonlocal, lUS, & !< ppsi
       E_fermi, temperature

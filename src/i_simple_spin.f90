@@ -52,7 +52,8 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
 
       DO ibnd = 1, nbnd
         wg = e_get_wg(ibnd, iks)
-        var_pol(apol) = var_pol(apol) + wg*DBLE(O_mat(ibnd))
+        IF (wg > 1.0D-12) &
+          var_pol(apol) = var_pol(apol) + wg*DBLE(O_mat(ibnd))
         var_nk(ibnd, iks) = DBLE(O_mat(ibnd))
       END DO
     END DO
