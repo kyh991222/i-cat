@@ -18,11 +18,10 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
-  COMPLEX(DP), ALLOCATABLE::A_mat(:, :, :) !< (n,m,a) <nk|A_a|mk> (A=L)
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::BC_mat(:, :, :) !< (n,m,b) <nk|BC|mk> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
-  REAL(DP), ALLOCATABLE::L_mat(:, :, :) !< (n,m,a) <nk|L_a|mk>
+  COMPLEX(DP), ALLOCATABLE::L_mat(:, :, :) !< (n,m,a) <nk|L_a|mk>
   !
   !> init
   CALL e_env("i_berry")
@@ -41,7 +40,6 @@ PROGRAM i_berry
     ALLOCATE (Anti_mat(nbnd, nbnd, 3))
   END IF
   IF (lorb) THEN
-    ALLOCATE (A_mat(nbnd, nbnd, 3))
     ALLOCATE (L_mat(nbnd, nbnd, 3))
     IF (.NOT. ALLOCATED(BC_mat)) &
       ALLOCATE (BC_mat(nbnd, nbnd, 3))
@@ -86,9 +84,8 @@ PROGRAM i_berry
       current_berry = 3
       DO apol = 1, 3
         CALL i_Lmat(p_mat, p_mat, L_mat, iks)
-        A_mat = DCMPLX(L_mat, 0.0_DP)
-        CALL i_observ_n_pol(A_mat, p_mat, BC_mat)
-        CALL i_observ_n_pol(p_mat, A_mat, Anti_mat)
+        CALL i_observ_n_pol(L_mat, p_mat, BC_mat)
+        CALL i_observ_n_pol(p_mat, L_mat, Anti_mat)
         Anti_mat = (BC_mat + Anti_mat)/2
         CALL i_berry_calc(Anti_mat, berryL_kc(apol, :, iks), LHC(apol, :, :), iks)
       END DO
@@ -108,7 +105,7 @@ PROGRAM i_berry
     DEALLOCATE (A_psi, BC_psi, BC_mat, Anti_mat)
   END IF
   IF (lorb) THEN
-    DEALLOCATE (A_mat, L_mat)
+    DEALLOCATE (L_mat)
     IF (ALLOCATED(BC_mat)) &
       DEALLOCATE (BC_mat)
     IF (ALLOCATED(Anti_mat)) &

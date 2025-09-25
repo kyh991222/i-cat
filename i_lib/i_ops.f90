@@ -48,7 +48,7 @@ SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::p_mat1(nbnd, nbnd, 3)
   COMPLEX(DP), INTENT(IN)::p_mat2(nbnd, nbnd, 3)
-  REAL(DP), INTENT(OUT)::L_mat(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(OUT)::L_mat(nbnd, nbnd, 3)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, jbnd, kbnd
   INTEGER::ipol, jpol, kpol
@@ -65,11 +65,10 @@ SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
           dE_nk = et(jbnd, iks) - et(kbnd, iks)
           IF (ABS(dE_nk) <= eps) CYCLE
           !
-          !
           L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
-                                    + AIMAG((p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, jbnd, jpol) &
-                                             - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, jbnd, ipol)) &
-                                            *(1.D0/(dE_nk + zi*eta) + 1.D0/(dE_mk + zi*eta)))
+                                    - zi*(p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, jbnd, jpol) &
+                                          - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, jbnd, ipol)) &
+                                    *(1.D0/(dE_nk + zi*eta) + 1.D0/(dE_mk + zi*eta))
         END DO
       END DO
     END DO
