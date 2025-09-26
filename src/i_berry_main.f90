@@ -7,7 +7,7 @@ PROGRAM i_berry
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
-                          E_cnt, apol, current_berry, &
+                          apol, current_berry, &
                           lberry, berry_kc, AHC, &
                           lspin, berryS_kc, SHC, &
                           lorb, berryL_kc, LHC, &
@@ -125,10 +125,9 @@ CONTAINS
   !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE e_const, ONLY: zi
-    USE e_Ef, ONLY: E_fermi, degauss
+    USE e_Ef, ONLY: E_fermi, degauss, E_cnt, E_ie_Ry
     USE e_var, ONLY: eps, eta
-    USE i_berry_vars, ONLY: spol, Emin_Ry, Emax_Ry, &
-                            i_bcnk_write
+    USE i_berry_vars, ONLY: spol, i_bcnk_write
     USE wvfct, ONLY: et
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
@@ -171,23 +170,11 @@ CONTAINS
       END IF
       !> calculate AHC
       DO ie = 1, E_cnt
-        dE = Emin_Ry + (Emax_Ry - Emin_Ry)*(ie - 1)/(E_cnt - 1) - et_i
+        dE = E_ie_Ry(ie) - et_i
         wg = wgauss(dE*degauss, -99)
         AOHC(spol:3, ie) = AOHC(spol:3, ie) + berryO_nkc(spol:3)*wg
       END DO
     END DO
     CALL stop_clock('i_berry_calc')
   END SUBROUTINE i_berry_calc
-  FUNCTION E2ie(energy) RESULT(ie)
-    USE i_berry_vars, ONLY: Emin_Ry, Emax_Ry
-    REAL(DP), INTENT(IN) :: energy
-    INTEGER :: ie
-    IF (E_cnt == 1) THEN
-      ie = 1
-      RETURN
-    END IF
-    ie = CEILING((energy - Emin_Ry)*(E_cnt - 1)/(Emax_Ry - Emin_Ry)) + 1
-    IF (ie < 1) ie = 1
-    RETURN
-  END FUNCTION E2ie
 END PROGRAM i_berry

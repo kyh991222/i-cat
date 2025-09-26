@@ -4,10 +4,6 @@ MODULE i_berry_vars
   IMPLICIT NONE
   PUBLIC
   !... Anomalous Hall Conductivity
-  REAL(DP), PRIVATE::E_min, E_max
-  REAL(DP)::Emin_Ry, Emax_Ry
-  INTEGER::E_cnt = 0
-
   LOGICAL::l2D = .FALSE. !< ignore x&y components for 2D system
   INTEGER::spol !< starting direction for 2D system
 
@@ -46,7 +42,7 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
-    USE e_Ef, ONLY: E_fermi, temperature
+    USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
     USE e_var, ONLY: lUS, eta
     USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
     INTEGER::ios = 0
@@ -102,7 +98,7 @@ CONTAINS
     USE cell_base, ONLY: omega, at, alat
     USE e_const, ONLY: m_inv, e
     USE e_var, ONLY: eta
-    USE e_Ef, ONLY: E_fermi
+    USE e_Ef, ONLY: E_fermi, E_min, E_max, E_cnt
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion
     REAL(DP)::area_xy !< cell Area for 2D system
@@ -116,11 +112,6 @@ CONTAINS
     ! convert eV to Ry
     eta = eta/RYTOEV
     ! allocation
-    IF (E_cnt /= 0) THEN
-      CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
-      Emin_Ry = E_min/RYTOEV + E_fermi
-      Emax_Ry = E_max/RYTOEV + E_fermi
-    END IF
     !... Ordinary
     IF (lberry) THEN
       ALLOCATE (berry_kc(3, nks))
@@ -189,6 +180,7 @@ CONTAINS
   END SUBROUTINE i_berry_setup
   ! ================================================== !
   SUBROUTINE i_berry_fin()
+    USE e_Ef, ONLY: E_cnt
     CALL i_write_klist(203, 'klist.dat')
     !... Ordinary
     IF (lberry) THEN
@@ -303,6 +295,7 @@ CONTAINS
       USE mp_images, ONLY: intra_image_comm
       USE mp_pools, ONLY: inter_pool_comm
       USE io_files, ONLY: ionode, ionode_id
+      USE e_Ef, ONLY: E_ie
       CHARACTER(LEN=*), INTENT(IN)::prefix
       REAL(DP), INTENT(INOUT)::data_hc(3, E_cnt)
       CHARACTER(LEN=*), INTENT(IN), OPTIONAL::units
@@ -329,17 +322,9 @@ CONTAINS
         WRITE (iuHC, 1998) "E-Ef(eV)", "sigma_x", "sigma_y", "sigma_z"
       END IF
 
-      IF (E_cnt == 1) THEN
-        energy = E_min
-        WRITE (iuHC, 2001) energy, data_hc(spol:3, 1)
-      ELSE
-        HC_val = 0.0_DP
-        DO ie = 1, E_cnt
-          HC_val(spol:3) = HC_val(spol:3) + data_hc(spol:3, ie)
-          energy = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
-          WRITE (iuHC, 2001) energy, data_hc(spol:3, ie)
-        END DO
-      END IF
+      DO ie = 1, E_cnt
+        WRITE (iuHC, 2001) E_ie(ie), data_hc(spol:3, ie)
+      END DO
       CLOSE (iuHC)
       !
 1997  FORMAT("# Unit: ", (A))

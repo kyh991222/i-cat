@@ -5,11 +5,22 @@ MODULE e_Ef
   PUBLIC
   REAL(DP)::temperature = 0.0_DP !< temperature in K
   REAL(DP)::degauss !< Fermi-Dirac distribution factor
-  REAL(DP)::E_fermi = inf_real !< Fermi energy in Ry
+  REAL(DP)::E_fermi = inf_real
+  !< Fermi energy in eV (input)
+  !< Fermi energy in Ry (calculation)
+
+  !... energy grid
+  INTEGER::E_cnt = 0
+  REAL(DP)::E_min, E_max
+  REAL(DP), ALLOCATABLE::E_ie(:), E_ie_Ry(:)
+
 CONTAINS
   SUBROUTINE e_Ef_setup()
     USE constants, ONLY: RYTOEV
     USE io_files, ONLY: stdout
+    INTEGER::ie
+
+    !... E_fermi: eV to Ry
     IF (E_fermi == inf_real) THEN
       CALL e_calc_Ef()
       WRITE (stdout, 7523), E_fermi*RYTOEV, "(from PW output)"
@@ -17,8 +28,26 @@ CONTAINS
       WRITE (stdout, 7523) E_fermi, "(from input)"
       E_fermi = E_fermi/RYTOEV
     END IF
-    !
     CALL e_calc_degauss()
+
+    !... E_grid
+    IF (E_cnt /= 0) THEN
+      CALL errore('i_berry_init', 'E_min is larger than E_max.', E_min >= E_max)
+      ! Emin_Ry = E_min/RYTOEV + E_fermi
+      ! Emax_Ry = E_max/RYTOEV + E_fermi
+      ALLOCATE (E_ie(E_cnt), E_ie_Ry(E_cnt))
+      IF (E_cnt == 1) THEN
+        IF (E_min /= E_max) THEN
+          WRITE (stdout, *) "Warning: E_cnt=1 but E_min/=E_max. Using average value."
+        END IF
+        E_ie(1) = (E_min + E_max)/2
+      ELSE
+        DO ie = 1, E_cnt
+          E_ie(ie) = E_min + (E_max - E_min)*(ie - 1)/(E_cnt - 1)
+        END DO
+      END IF
+      E_ie_Ry = E_ie/RYTOEV + E_fermi
+    END IF
 7523 FORMAT(5X, "Fermi Energy (eV): ", F10.4, " ", A/)
   END SUBROUTINE e_Ef_setup
   ! ================================================== !
