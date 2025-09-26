@@ -25,6 +25,7 @@ SUBROUTINE print_iks(iks, code)
 
   IF (ionode) THEN
     WRITE (stdout, 9999) iks, nks, get_clock(code)
+    FLUSH (stdout)
   END IF
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 END SUBROUTINE print_iks
