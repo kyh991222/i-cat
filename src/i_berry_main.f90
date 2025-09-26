@@ -135,7 +135,7 @@ CONTAINS
     REAL(DP), INTENT(INOUT) :: AOHC(3, E_cnt)
     INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
-    REAL(DP)::et_i, dE, wg
+    REAL(DP)::et_i, dE, wg_i, wg_j
     COMPLEX(DP)::M_val !< tmp value
     COMPLEX(DP)::QG_val !< Quantum Geometric
     REAL(DP)::berryO_nkc(3) !< Omega_nc (k)
@@ -160,20 +160,22 @@ CONTAINS
             QG_val = j_nma(ibnd, jbnd, ipol)*p_mat(jbnd, ibnd, jpol)*M_val
             berryO_nkc(kpol) = berryO_nkc(kpol) - AIMAG(QG_val)
             ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
+
+            !> calculate AHC
+            IF (kpol >= spol) THEN
+              DO ie = 1, E_cnt
+                wg_i = e_get_wg(ie, ibnd, iks)
+                wg_j = e_get_wg(ie, jbnd, iks)
+                AOHC(kpol, ie) = AOHC(kpol, ie) - AIMAG(QG_val)*(wg_i - wg_j)
+              END DO
+            END IF
           END DO
         END IF
       END DO
       !> calculate Omega_n(k) using kubo formula
       CALL i_bcnk_write(berryO_nkc, iks, ibnd)
-      IF (et_i < E_fermi) THEN
-        berryO_kc(:) = berryO_kc(:) + berryO_nkc(:)
-      END IF
-      !> calculate AHC
-      DO ie = 1, E_cnt
-        dE = E_ie_Ry(ie) - et_i
-        wg = e_get_wg(ie, ibnd, iks)
-        AOHC(spol:3, ie) = AOHC(spol:3, ie) + berryO_nkc(spol:3)*wg
-      END DO
+      wg_i = e_get_wg(ibnd, iks)
+      berryO_kc(:) = berryO_kc(:) + berryO_nkc(:)*wg_i
     END DO
     CALL stop_clock('i_berry_calc')
   END SUBROUTINE i_berry_calc
