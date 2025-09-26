@@ -14,6 +14,10 @@ MODULE e_Ef
   REAL(DP)::E_min, E_max
   REAL(DP), ALLOCATABLE::E_ie(:), E_ie_Ry(:)
 
+  INTERFACE e_get_wg
+    MODULE PROCEDURE e_get_wg_nk, e_get_wg_fnk, e_get_wg_enk
+  END INTERFACE e_get_wg
+
 CONTAINS
   SUBROUTINE e_Ef_setup()
     USE constants, ONLY: RYTOEV
@@ -90,12 +94,28 @@ CONTAINS
     degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
   END SUBROUTINE e_calc_degauss
   ! ================================================== !
-  FUNCTION e_get_wg(ibnd, iks) RESULT(wg)
+  FUNCTION e_get_wg_nk(ibnd, iks) RESULT(wg)
     USE klist, ONLY: wk
     USE wvfct, ONLY: et
     REAL(DP)::wg
     INTEGER, INTENT(IN)::ibnd, iks
     REAL(DP), EXTERNAL::wgauss
     wg = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)*wk(iks)
-  END FUNCTION e_get_wg
+  END FUNCTION e_get_wg_nk
+  FUNCTION e_get_wg_fnk(Ef, ibnd, iks) RESULT(wg)
+    USE klist, ONLY: wk
+    USE wvfct, ONLY: et
+    REAL(DP)::wg
+    REAL(DP), INTENT(IN)::Ef
+    INTEGER, INTENT(IN)::ibnd, iks
+    REAL(DP), EXTERNAL::wgauss
+    wg = wgauss((Ef - et(ibnd, iks))*degauss, -99)*wk(iks)
+  END FUNCTION e_get_wg_fnk
+  FUNCTION e_get_wg_enk(ie, ibnd, iks) RESULT(wg)
+    REAL(DP)::wg
+    INTEGER, INTENT(IN)::ie
+    INTEGER, INTENT(IN)::ibnd, iks
+    REAL(DP), EXTERNAL::wgauss
+    wg = e_get_wg_fnk(E_ie_Ry(ie), ibnd, iks)
+  END FUNCTION e_get_wg_enk
 END MODULE e_Ef

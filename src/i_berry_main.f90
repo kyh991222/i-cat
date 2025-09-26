@@ -125,7 +125,8 @@ CONTAINS
   !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE e_const, ONLY: zi
-    USE e_Ef, ONLY: E_fermi, degauss, E_cnt, E_ie_Ry
+    USE e_Ef, ONLY: E_fermi, degauss, &
+                    E_cnt, E_ie_Ry, e_get_wg
     USE e_var, ONLY: eps, eta
     USE i_berry_vars, ONLY: spol, i_bcnk_write
     USE wvfct, ONLY: et
@@ -133,7 +134,6 @@ CONTAINS
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
     REAL(DP), INTENT(INOUT) :: AOHC(3, E_cnt)
     INTEGER, INTENT(IN)::iks
-    REAL(DP), EXTERNAL::wgauss
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
     REAL(DP)::et_i, dE, wg
     COMPLEX(DP)::M_val !< tmp value
@@ -171,7 +171,7 @@ CONTAINS
       !> calculate AHC
       DO ie = 1, E_cnt
         dE = E_ie_Ry(ie) - et_i
-        wg = wgauss(dE*degauss, -99)
+        wg = e_get_wg(ie, ibnd, iks)
         AOHC(spol:3, ie) = AOHC(spol:3, ie) + berryO_nkc(spol:3)*wg
       END DO
     END DO

@@ -36,7 +36,6 @@ SUBROUTINE e_calc_rho_r_k(psi_, iks)
   INTEGER, INTENT(IN) :: iks
   INTEGER::ibnd, ipol, iir
   COMPLEX(DP)::tmp_psi
-  REAL(DP), EXTERNAL::wgauss
   REAL(DP)::wg
   !
   IF (noncolin) THEN
