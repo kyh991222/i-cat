@@ -411,5 +411,7 @@ CONTAINS
     CALL print_clock('e_compute_pmat')
     CALL print_clock('compute_ppsi')
     CALL print_clock('commutator_Hx_psi')
+    WRITE (stdout, *) 'Called by i_berry:'
+    CALL print_clock('i_berry_calc')
   END SUBROUTINE i_berry_end_clock
 END MODULE i_berry_vars
