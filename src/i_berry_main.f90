@@ -126,9 +126,9 @@ CONTAINS
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE e_const, ONLY: zi
     USE e_Ef, ONLY: E_fermi, degauss, &
-                    E_cnt, E_ie_Ry, e_get_wg
+                    E_cnt, E_ie_Ry, e_get_wg, e_get_fnk
     USE e_var, ONLY: eps, eta
-    USE i_berry_vars, ONLY: spol, i_bcnk_write
+    USE i_berry_vars, ONLY: spol, i_bcnk_write, lAC
     USE wvfct, ONLY: et
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
@@ -149,33 +149,40 @@ CONTAINS
       ! QM_nkc = 0.0_DP
       DO jbnd = 1, nbnd
         dE = et_i - et(jbnd, iks)
-        IF (ABS(dE) > eps) THEN
-          !> 2/(E_mk - E_nk)^2
-          M_val = 2/(dE + zi*eta)**2
-          DO kpol = 1, 3
-            ! fortran array index start from 1 (not 0)
-            ipol = MOD(kpol, 3) + 1
-            jpol = MOD(kpol + 1, 3) + 1
+        IF (ABS(dE) < eps) CYCLE
+        !> 2/(E_mk - E_nk)^2
+        M_val = 1/(dE + zi*eta)**2
+        DO kpol = 1, 3
+          ! fortran array index start from 1 (not 0)
+          ipol = MOD(kpol, 3) + 1
+          jpol = MOD(kpol + 1, 3) + 1
 
-            QG_val = j_nma(ibnd, jbnd, ipol)*p_mat(jbnd, ibnd, jpol)*M_val
-            berryO_nkc(kpol) = berryO_nkc(kpol) - AIMAG(QG_val)
-            ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
+          QG_val = j_nma(ibnd, jbnd, ipol)*p_mat(jbnd, ibnd, jpol)*M_val
+          berryO_nkc(kpol) = berryO_nkc(kpol) - 2*AIMAG(QG_val)
+          ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
 
-            !> calculate AHC
+          !> calculate AHC
+          IF (lAC) THEN
             IF (kpol >= spol) THEN
               DO ie = 1, E_cnt
-                wg_i = e_get_wg(ie, ibnd, iks)
-                wg_j = e_get_wg(ie, jbnd, iks)
-                AOHC(kpol, ie) = AOHC(kpol, ie) - AIMAG(QG_val)*(wg_i - wg_j)
+                wg_i = e_get_fnk(ie, ibnd, iks)
+                wg_j = e_get_fnk(ie, jbnd, iks)
+                AOHC(kpol, ie) = AOHC(kpol, ie) + AIMAG(QG_val)*(wg_i - wg_j)
               END DO
             END IF
-          END DO
-        END IF
+          END IF
+        END DO
       END DO
       !> calculate Omega_n(k) using kubo formula
       CALL i_bcnk_write(berryO_nkc, iks, ibnd)
-      wg_i = e_get_wg(ibnd, iks)
-      berryO_kc(:) = berryO_kc(:) + berryO_nkc(:)*wg_i
+      wg_i = e_get_fnk(ibnd, iks)
+      berryO_kc(:) = berryO_kc(:) + wg_i*berryO_nkc(:)
+      IF (.NOT. lAC) THEN
+        DO ie = 1, E_cnt
+          wg_i = e_get_fnk(ie, ibnd, iks)
+          AOHC(spol:3, ie) = AOHC(spol:3, ie) - wg_i*berryO_nkc(spol:3)
+        END DO
+      END IF
     END DO
     CALL stop_clock('i_berry_calc')
   END SUBROUTINE i_berry_calc

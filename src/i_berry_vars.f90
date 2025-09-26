@@ -11,6 +11,7 @@ MODULE i_berry_vars
   IMPLICIT NONE
   PUBLIC
   !... Anomalous Hall Conductivity
+  LOGICAL::lAC = .FALSE. !< calculate acAHC instead of dcAHC
   LOGICAL::l2D = .FALSE. !< ignore x&y components for 2D system
   INTEGER::spol !< starting direction for 2D system
 
@@ -58,7 +59,7 @@ CONTAINS
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
       l2D, lMomentum, lNonlocal, lUS, & !< velocity operator
-      lwrite_bcnk, &
+      lwrite_bcnk, lAC, &
       lberry, lspin, lorb, lSLI !< etc.
     ! read
     CALL e_open_stdin()
@@ -74,6 +75,7 @@ CONTAINS
     CALL mp_bcast(E_min, ionode_id, intra_image_comm)
     CALL mp_bcast(E_max, ionode_id, intra_image_comm)
     CALL mp_bcast(E_cnt, ionode_id, intra_image_comm)
+    CALL mp_bcast(lAC, ionode_id, intra_image_comm)
     CALL mp_bcast(l2D, ionode_id, intra_image_comm)
     CALL mp_bcast(lwrite_bcnk, ionode_id, intra_image_comm)
     CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
@@ -116,6 +118,8 @@ CONTAINS
     ELSE
       spol = 1
     END IF
+    IF (lAC) &
+      WRITE (stdout, '(5X, A)') 'acAHC mode is on.'
     ! convert eV to Ry
     eta = eta/RYTOEV
     ! allocation
@@ -135,7 +139,7 @@ CONTAINS
           HC_const = BC_const/(area_xy)/nkstot*tpi
           HC_conversion = 1
         ELSE
-          HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
+          HC_const = (ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
                      *BC_const/omega/nkstot
           HC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
         END IF
@@ -153,7 +157,7 @@ CONTAINS
       IF (E_cnt /= 0) THEN
         ALLOCATE (SHC(3, 3, E_cnt))
         SHC = 0.0_DP
-        HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
+        HC_const = (ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
                    *BC_const/omega/nkstot
         HC_conversion = 1.0_DP/BOHR_RADIUS_CM
         SHC_factor = HC_const*HC_conversion
@@ -171,7 +175,7 @@ CONTAINS
       CALL i_bcnk_init(3)
       ALLOCATE (LHC(3, 3, E_cnt))
       LHC = 0.0_DP
-      HC_const = -(ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
+      HC_const = (ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
                  *BC_const/omega/nkstot
       HC_conversion = 1.0_DP/BOHR_RADIUS_CM
       LHC_factor = HC_const*HC_conversion
@@ -418,7 +422,7 @@ CONTAINS
     CALL print_clock('e_compute_pmat')
     CALL print_clock('compute_ppsi')
     CALL print_clock('commutator_Hx_psi')
-    WRITE (stdout, *) 'Called by i_berry:'
+    WRITE (stdout, '(/5X,"Called by i_berry:")')
     CALL print_clock('i_berry_calc')
   END SUBROUTINE i_berry_end_clock
 END MODULE i_berry_vars
