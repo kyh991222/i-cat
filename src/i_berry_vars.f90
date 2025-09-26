@@ -1,3 +1,10 @@
+! ================================================== !
+! Anomalous Hall Conductivity calculation
+! Refs
+! - AHC: Yao, et al. PRL 92.3 (2004): 037204.
+! - SHC: Guo, et al. PRL 100.9 (2008): 096401.
+! - LHC: Pezo, et al. Physical Review B 106.10 (2022): 104414.
+! ================================================== !
 MODULE i_berry_vars
   USE kinds, ONLY: DP
   USE e_const, ONLY: inf_real
