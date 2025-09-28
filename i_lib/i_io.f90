@@ -26,9 +26,9 @@ SUBROUTINE i_write_eigen(iounit, fname)
   INTEGER::iks, ibnd
   IF (.NOT. ionode) RETURN
   OPEN (iounit, file=fname)
+  WRITE (iounit, 1998) "iks", "ibnd", "E (eV)"
   DO iks = 1, nkstot
     DO ibnd = 1, nbnd
-      WRITE (iounit, 1998) "iks", "ibnd", "E (eV)"
       WRITE (iounit, 2003) iks, ibnd, et(ibnd, iks)
     END DO
   END DO
