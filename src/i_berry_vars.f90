@@ -192,6 +192,7 @@ CONTAINS
   ! ================================================== !
   SUBROUTINE i_berry_fin()
     USE e_Ef, ONLY: E_cnt
+    CALL start_clock('i_berry_fin')
     CALL i_write_klist(203, 'klist.dat')
     !... Ordinary
     IF (lberry) THEN
@@ -231,6 +232,8 @@ CONTAINS
 
     !... relativistic SLI
     ! TODO
+
+    CALL stop_clock('i_berry_fin')
   CONTAINS
     SUBROUTINE i_write_Berry_pol(berryO_kc, berryO_factor, prefix, units)
       USE noncollin_module, ONLY: noncolin
@@ -424,5 +427,6 @@ CONTAINS
     CALL print_clock('commutator_Hx_psi')
     WRITE (stdout, '(/5X,"Called by i_berry:")')
     CALL print_clock('i_berry_calc')
+    CALL print_clock('i_berry_fin')
   END SUBROUTINE i_berry_end_clock
 END MODULE i_berry_vars

@@ -105,7 +105,7 @@ CONTAINS
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd, 3)
     COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
     INTEGER, INTENT(IN)::iks
-    CALL start_clock('e_compute_pmat')
+    CALL start_clock('i_compute_pmat')
     p_psi = (0.0_DP, 0.0_DP)
     IF (.NOT. okvan) THEN
       CALL i_compute_ppsi(psi_, p_psi, iks)
@@ -113,7 +113,7 @@ CONTAINS
     ELSE
       CALL i_compute_p(p_psi, p_mat, iks)
     END IF
-    CALL stop_clock('e_compute_pmat')
+    CALL stop_clock('i_compute_pmat')
   END SUBROUTINE i_compute_pmat
   ! ================================================== !
   !> Ref. PP/src/write_p_avg.f90
