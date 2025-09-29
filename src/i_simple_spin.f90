@@ -31,12 +31,15 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   USE wvfct, ONLY: et
   USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npw, igk_k, evc, nbnd
-  USE i_simple_vars, ONLY: lQE, var_pol, var_nk
+  USE i_simple_vars, ONLY: lQE, lwrite_hermite, &
+                           var_pol, var_nk
   IMPLICIT NONE
   COMPLEX(DP), INTENT(OUT)::O_psi(npw, nbnd)
   COMPLEX(DP), INTENT(OUT)::O_mat(nbnd)
+  COMPLEX(DP), ALLOCATABLE::var_mn(:, :)
   INTEGER, INTENT(IN)::iks
   INTEGER::apol, ibnd
+  COMPLEX(DP)::max_diff
   REAL(DP)::wg
   !
   !
@@ -48,7 +51,18 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
     DO apol = 1, 3
       IF (lsda .AND. apol /= 3) CYCLE
       CALL i_spsi(evc, O_psi, apol, iks)
-      CALL i_observ_G_diag(evc, O_psi, O_mat)
+
+      IF (lwrite_hermite) THEN
+        ALLOCATE (var_mn(nbnd, nbnd))
+        CALL i_observ_G(evc, O_psi, var_mn)
+        CALL i_write_Hermite(nbnd, var_mn, iks)
+        DO ibnd = 1, nbnd
+          O_mat(ibnd) = var_mn(ibnd, ibnd)
+        END DO
+        DEALLOCATE (var_mn)
+      ELSE
+        CALL i_observ_G_diag(evc, O_psi, O_mat)
+      END IF
 
       DO ibnd = 1, nbnd
         wg = e_get_wg(ibnd, iks)

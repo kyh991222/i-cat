@@ -13,21 +13,34 @@ SUBROUTINE i_simple_oam_body(iks)
   USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
   USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npwx, npol, nbnd, evc
-  USE i_simple_vars, ONLY: var_nk, var_pol, lMix
+  USE i_simple_vars, ONLY: var_nk, var_pol, &
+                           lMix, lwrite_hermite
   IMPLICIT NONE
   LOGICAL::okvan_tmp
   INTEGER, INTENT(IN)::iks
-  INTEGER::ibnd
+  INTEGER::ibnd, apol
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_mat1(nbnd, nbnd, 3)
   REAL(DP)::L_mat1(nbnd, 3)
   COMPLEX(DP), ALLOCATABLE::p_mat2(:, :, :)
   REAL(DP), ALLOCATABLE::L_mat2(:, :)
+  COMPLEX(DP), ALLOCATABLE::var_mna(:, :, :)
   REAL(DP)::wg
   !
   IF (.NOT. lmix) THEN
     CALL i_compute_pmat(evc, p_psi, p_mat1, iks)
-    CALL i_Lmat_diag(p_mat1, p_mat1, L_mat1, iks)
+    IF (lwrite_hermite) THEN
+      ALLOCATE (var_mna(nbnd, nbnd, 3))
+      CALL i_Lmat(p_mat1, p_mat1, var_mna, iks)
+      CALL i_write_Hermite(nbnd, var_mna, iks)
+      DO apol = 1, 3
+        DO ibnd = 1, nbnd
+          L_mat1(ibnd, apol) = var_mna(ibnd, ibnd, apol)
+        END DO
+      END DO
+    ELSE
+      CALL i_Lmat_diag(p_mat1, p_mat1, L_mat1, iks)
+    END IF
   ELSE
     ALLOCATE (p_mat2(nbnd, nbnd, 3))
     ALLOCATE (L_mat2(nbnd, 3))

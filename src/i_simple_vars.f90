@@ -6,6 +6,7 @@ MODULE i_simple_vars
   INTEGER::cal_num
   LOGICAL::lMix = .FALSE. !< to compute (pi_p * pi_NL) contribution
   LOGICAL::lQE = .FALSE. !< use QE form
+  LOGICAL::lwrite_hermite = .FALSE. !< write Hermite check result
   REAL(DP)::var_pol(3)
   REAL(DP), ALLOCATABLE::var_nk(:, :)
 CONTAINS
@@ -23,7 +24,7 @@ CONTAINS
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_simple/ prefix, outdir, &
-      calculation, eps, eta, lMix, &
+      calculation, eps, eta, lMix, lwrite_hermite, &
       lQE, & !< spin
       lMomentum, lNonlocal, lUS, & !< ppsi
       E_fermi, temperature
@@ -38,6 +39,7 @@ CONTAINS
     CALL mp_bcast(calculation, ionode_id, intra_image_comm)
     CALL mp_bcast(eps, ionode_id, intra_image_comm)
     CALL mp_bcast(lMix, ionode_id, intra_image_comm)
+    CALL mp_bcast(lwrite_hermite, ionode_id, intra_image_comm)
     CALL mp_bcast(lQE, ionode_id, intra_image_comm)
     CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
@@ -47,6 +49,8 @@ CONTAINS
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     ! check
     SELECT CASE (TRIM(calculation))
+    CASE ('velocity')
+      cal_num = 0
     CASE ('spin')
       cal_num = 1
     CASE ('OAM')

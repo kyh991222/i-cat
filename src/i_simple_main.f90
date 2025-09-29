@@ -42,6 +42,8 @@ CONTAINS
     ALLOCATE (O_psi(npwx*npol, nbnd))
     ALLOCATE (O_mat(nbnd))
     SELECT CASE (cal_num)
+    CASE (0) !velocity
+      CALL i_simple_vel_init()
     CASE (1) ! spin
       CALL i_simple_spin_init()
     CASE (2) ! OAM
@@ -58,6 +60,8 @@ CONTAINS
     USE i_simple_vars, ONLY: cal_num
     IMPLICIT NONE
     SELECT CASE (cal_num)
+    CASE (0) !velocity
+      CALL i_simple_vel_body(iks)
     CASE (1) ! spin
       CALL i_simple_spin_body(O_psi, O_mat, iks)
     CASE (2) ! OAM
@@ -73,6 +77,8 @@ CONTAINS
     USE i_simple_vars, ONLY: cal_num
     IMPLICIT NONE
     SELECT CASE (cal_num)
+    CASE (0) !velocity
+      CALL i_simple_vel_fin()
     CASE (1) ! spin
       CALL i_simple_spin_fin()
     CASE (2) ! OAM

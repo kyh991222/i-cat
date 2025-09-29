@@ -5,3 +5,4 @@ i_simple_main.o : i_simple_vars.o
 i_simple_oam.o : i_simple_vars.o 
 i_simple_spin.o : i_simple_vars.o 
 i_simple_vars.o : 
+i_simple_vel.o : i_simple_vars.o 

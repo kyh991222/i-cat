@@ -20,7 +20,8 @@ i_simple=\
 	i_simple_main.o \
 	i_simple_vars.o \
 	i_simple_oam.o \
-	i_simple_spin.o
+	i_simple_spin.o \
+	i_simple_vel.o
 i_simple.x: $(QE_MODS) e_lib.a i_lib.a $(i_simple)
 	@$(call color_echo, Building i_simple.x...)
 	$(LD) $(LDFLAGS) -o $@ \

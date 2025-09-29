@@ -53,7 +53,7 @@ SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
   INTEGER::ibnd, jbnd, kbnd
   INTEGER::ipol, jpol, kpol
   REAL(DP)::dE_mk, dE_nk
-  L_mat = 0.0_DP
+  L_mat = (0.0_DP, 0.0_DP)
   DO kpol = 1, 3
     ipol = MOD(kpol, 3) + 1
     jpol = MOD(kpol + 1, 3) + 1
@@ -114,7 +114,6 @@ SUBROUTINE i_Lmat_rHr(Lmat, iks)
   USE ions_base, ONLY: tau, amass, nat, ityp, cdmi, ions_cofmass
   USE wvfct, ONLY: et
   USE e_const, ONLY: zi
-  USE e_var, ONLY: eps, eta
   USE e_wvfct, ONLY: nbnd, evc, npw, npwx, igk_k, npol, noncolin
   USE uspp, ONLY: nkb
   USE becmod, ONLY: allocate_bec_type, deallocate_bec_type, becp
