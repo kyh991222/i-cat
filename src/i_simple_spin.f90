@@ -15,11 +15,11 @@ SUBROUTINE i_simple_spin_init()
 
   IF (lQE) THEN
     rho%of_r = 0.0_DP
+    IF (okvan) CALL allocate_bec_type(nkb, nbnd, becp, intra_bgrp_comm)
+    IF (nhm > 0) becsum(:, :, :) = 0.D0
   ELSE
     ALLOCATE (var_nk(nbnd, nks))
   END IF
-  IF (okvan) CALL allocate_bec_type(nkb, nbnd, becp, intra_bgrp_comm)
-  IF (nhm > 0) becsum(:, :, :) = 0.D0
 END SUBROUTINE i_simple_spin_init
 ! ================================================== !
 SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
@@ -39,10 +39,10 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   INTEGER::apol, ibnd
   REAL(DP)::wg
   !
-  IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
-  IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
   !
   IF (lQE) THEN
+    IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
+    IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
     CALL e_calc_rho_r_k(evc, iks)
   ELSE
     DO apol = 1, 3
@@ -81,10 +81,10 @@ SUBROUTINE i_simple_spin_fin()
   INTEGER::iunit1 = 151, iunit2 = 152
   REAL(DP)::simple_spin(nbnd, nkstot)
   !
-  CALL mp_sum(becsum, inter_pool_comm)
-  IF (okvan) CALL deallocate_bec_type(becp)
   !
   IF (lQE) THEN
+    CALL mp_sum(becsum, inter_pool_comm)
+    IF (okvan) CALL deallocate_bec_type(becp)
     CALL mp_sum(rho%of_r, inter_pool_comm)
     CALL e_calc_rho_g()
     IF (lsda) THEN
