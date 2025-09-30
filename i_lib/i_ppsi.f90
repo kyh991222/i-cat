@@ -23,6 +23,13 @@ CONTAINS
     IF (lUS) msg = TRIM(msg)//' USPP_correction'
     WRITE (stdout, '(5X,A)') TRIM(msg)
   END SUBROUTINE i_ppsi_msg
+  SUBROUTINE i_ppsi_print_clock()
+    USE io_files, ONLY: stdout
+    WRITE (stdout, '(/5x,"Called by i_ppsi:")')
+    CALL print_clock('i_compute_pmat')
+    CALL print_clock('compute_ppsi')
+    CALL print_clock('commutator_Hx_psi')
+  END SUBROUTINE i_ppsi_print_clock
   ! ================================================== !
   SUBROUTINE i_compute_ppsi(psi_, p_psi, iks)
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)

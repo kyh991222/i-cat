@@ -422,10 +422,8 @@ CONTAINS
   ! ================================================== !
   SUBROUTINE i_berry_end_clock()
     USE io_global, ONLY: stdout
-    WRITE (stdout, '(/5x,"Called by i_ppsi:")')
-    CALL print_clock('e_compute_pmat')
-    CALL print_clock('compute_ppsi')
-    CALL print_clock('commutator_Hx_psi')
+    USE i_ppsi, ONLY: i_ppsi_print_clock
+    CALL i_ppsi_print_clock()
     WRITE (stdout, '(/5X,"Called by i_berry:")')
     CALL print_clock('i_berry_calc')
     CALL print_clock('i_berry_fin')
