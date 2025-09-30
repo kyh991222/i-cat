@@ -271,6 +271,7 @@ SUBROUTINE i_rxp_mat(rxp_mat, iks)
       !
     END DO
   END DO
+  rxp_mat = (0.0_DP, 0.0_DP)
   CALL i_observ_G_pol(rxp_psi_G, rxp_mat)
 END SUBROUTINE i_rxp_mat
 

@@ -54,6 +54,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
 
       IF (lwrite_hermite) THEN
         ALLOCATE (var_mn(nbnd, nbnd))
+        var_mn = (0.0_DP, 0.0_DP)
         CALL i_observ_G(evc, O_psi, var_mn)
         CALL i_write_Hermite(nbnd, var_mn, iks)
         DO ibnd = 1, nbnd
@@ -61,6 +62,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
         END DO
         DEALLOCATE (var_mn)
       ELSE
+        O_mat = (0.0_DP, 0.0_DP)
         CALL i_observ_G_diag(evc, O_psi, O_mat)
       END IF
 

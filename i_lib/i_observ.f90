@@ -1,4 +1,4 @@
-!> observ_mn = \sum_G <apsi_mG | bpsi_nG>
+!> observ_mn += \sum_G <apsi_mG | bpsi_nG>
 SUBROUTINE i_observ_G(apsi, bpsi, observ)
   USE kinds, ONLY: DP
   USE mp, ONLY: mp_sum
@@ -11,11 +11,11 @@ SUBROUTINE i_observ_G(apsi, bpsi, observ)
   !
   CALL zgemm('C', 'N', nbnd, nbnd, npwx*npol, (1.D0, 0.D0), &
              apsi(1, 1), SIZE(apsi, 1), &
-             bpsi(1, 1), SIZE(bpsi, 1), (0.D0, 0.D0), &
+             bpsi(1, 1), SIZE(bpsi, 1), (1.D0, 0.D0), &
              observ(1, 1), nbnd)
   CALL mp_sum(observ, intra_bgrp_comm)
 END SUBROUTINE i_observ_G
-!> O_mat = < evc | bpsi > \
+!> O_mat += < evc | bpsi > \
 !> wrapper for each pol
 SUBROUTINE i_observ_G_pol(bpsi, O_mat)
   USE kinds, ONLY: DP

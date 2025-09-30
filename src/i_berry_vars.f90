@@ -150,7 +150,7 @@ CONTAINS
     IF (lspin) THEN
       ALLOCATE (berryS_kc(3, 3, nks))
       berryS_kc = 0.0_DP
-      BC_const = (m_inv**2)/2 !< SBC=+(~) & v=p/m & s=(hbar/2)sigma
+      BC_const = +(m_inv**2)/2/2 !< SBC=+(~) & v=p/m & s=(hbar/2)sigma & j=(1/2){O,v}
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berryS_factor = BC_const*BC_conversion
       CALL i_bcnk_init(2)
@@ -169,7 +169,7 @@ CONTAINS
       ALLOCATE (berryL_kc(3, 3, nks))
       berryL_kc = 0.0_DP
       BC_const = (m_inv**2) & !< LBC=+(~) & v=p/m from L
-                 /(2*m_inv) & !< const of L
+                 /(2*m_inv)/2 & !< const of L & j=(1/2){O,v}
                  *(m_inv**1) !< v=p/m from j
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berryL_factor = BC_const*BC_conversion

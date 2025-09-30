@@ -19,7 +19,6 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
-  COMPLEX(DP), ALLOCATABLE::BC_mat(:, :, :) !< (n,m,b) <nk|BC|mk> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
   COMPLEX(DP), ALLOCATABLE::L_mat(:, :, :) !< (n,m,a) <nk|L_a|mk>
   !
@@ -36,13 +35,10 @@ PROGRAM i_berry
   IF (lspin) THEN
     ALLOCATE (A_psi(npwx*npol, nbnd))
     ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
-    ALLOCATE (BC_mat(nbnd, nbnd, 3))
     ALLOCATE (Anti_mat(nbnd, nbnd, 3))
   END IF
   IF (lorb) THEN
     ALLOCATE (L_mat(nbnd, nbnd, 3))
-    IF (.NOT. ALLOCATED(BC_mat)) &
-      ALLOCATE (BC_mat(nbnd, nbnd, 3))
     IF (.NOT. ALLOCATED(Anti_mat)) &
       ALLOCATE (Anti_mat(nbnd, nbnd, 3))
   END IF
@@ -62,18 +58,17 @@ PROGRAM i_berry
       current_berry = 2
       DO apol = 1, 3
         IF (lsda .AND. apol /= 3) CYCLE
+        Anti_mat = (0.0_DP, 0.0_DP)
         ! <u_nk| pS |u_mk>
         CALL i_spsi(evc, A_psi, apol, iks)
         CALL i_compute_ppsi(A_psi, BC_psi, iks)
-        CALL i_observ_G_pol(BC_psi, BC_mat)
-        Anti_mat = BC_mat
+        CALL i_observ_G_pol(BC_psi, Anti_mat)
 
         ! <u_nk| Sp |u_mk>
         CALL i_spsi(p_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
         CALL i_spsi(p_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
         CALL i_spsi(p_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
-        CALL i_observ_G_pol(BC_psi, BC_mat)
-        Anti_mat = (Anti_mat + BC_mat)/2
+        CALL i_observ_G_pol(BC_psi, Anti_mat)
 
         CALL i_berry_calc(Anti_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
       END DO
@@ -85,11 +80,9 @@ PROGRAM i_berry
       CALL i_Lmat(p_mat, p_mat, L_mat, iks)
       DO apol = 1, 3
         DO bpol = 1, 3
-          CALL i_observ_n(L_mat(:, :, apol), p_mat(:, :, bpol), BC_mat(:, :, bpol))
+          CALL i_observ_n(L_mat(:, :, apol), p_mat(:, :, bpol), Anti_mat(:, :, bpol))
           CALL i_observ_n(p_mat(:, :, bpol), L_mat(:, :, apol), Anti_mat(:, :, bpol))
         END DO
-
-        Anti_mat = (BC_mat + Anti_mat)/2
         CALL i_berry_calc(Anti_mat, berryL_kc(apol, :, iks), LHC(apol, :, :), iks)
       END DO
     END IF
@@ -105,12 +98,10 @@ PROGRAM i_berry
 
   DEALLOCATE (evc, p_psi, p_mat)
   IF (lspin) THEN
-    DEALLOCATE (A_psi, BC_psi, BC_mat, Anti_mat)
+    DEALLOCATE (A_psi, BC_psi, Anti_mat)
   END IF
   IF (lorb) THEN
     DEALLOCATE (L_mat)
-    IF (ALLOCATED(BC_mat)) &
-      DEALLOCATE (BC_mat)
     IF (ALLOCATED(Anti_mat)) &
       DEALLOCATE (Anti_mat)
   END IF

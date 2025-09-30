@@ -106,8 +106,9 @@ CONTAINS
     COMPLEX(DP), INTENT(OUT)::p_mat(nbnd, nbnd, 3)
     INTEGER, INTENT(IN)::iks
     CALL start_clock('i_compute_pmat')
-    p_psi = (0.0_DP, 0.0_DP)
     IF (.NOT. okvan) THEN
+      p_psi = (0.0_DP, 0.0_DP)
+      p_mat = (0.0_DP, 0.0_DP)
       CALL i_compute_ppsi(psi_, p_psi, iks)
       CALL i_observ_G_pol(p_psi, p_mat)
     ELSE
