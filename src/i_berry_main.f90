@@ -14,7 +14,7 @@ PROGRAM i_berry
                           lSLI, berryR_kc, RHC
   USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
-  INTEGER:: iks
+  INTEGER:: iks, bpol
   COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
@@ -82,10 +82,13 @@ PROGRAM i_berry
     !... Orbital
     IF (lorb) THEN
       current_berry = 3
+      CALL i_Lmat(p_mat, p_mat, L_mat, iks)
       DO apol = 1, 3
-        CALL i_Lmat(p_mat, p_mat, L_mat, iks)
-        CALL i_observ_n_pol(L_mat, p_mat, BC_mat)
-        CALL i_observ_n_pol(p_mat, L_mat, Anti_mat)
+        DO bpol = 1, 3
+          CALL i_observ_n(L_mat(:, :, apol), p_mat(:, :, bpol), BC_mat(:, :, bpol))
+          CALL i_observ_n(p_mat(:, :, bpol), L_mat(:, :, apol), Anti_mat(:, :, bpol))
+        END DO
+
         Anti_mat = (BC_mat + Anti_mat)/2
         CALL i_berry_calc(Anti_mat, berryL_kc(apol, :, iks), LHC(apol, :, :), iks)
       END DO
@@ -158,7 +161,7 @@ CONTAINS
           jpol = MOD(kpol + 1, 3) + 1
 
           QG_val = j_nma(ibnd, jbnd, ipol)*p_mat(jbnd, ibnd, jpol)*M_val
-          berryO_nkc(kpol) = berryO_nkc(kpol) - 2*AIMAG(QG_val)
+          berryO_nkc(kpol) = berryO_nkc(kpol) + 2*AIMAG(QG_val)
           ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
 
           !> calculate AHC
@@ -180,7 +183,7 @@ CONTAINS
       IF (.NOT. lAC) THEN
         DO ie = 1, E_cnt
           wg_i = e_get_fnk(ie, ibnd, iks)
-          AOHC(spol:3, ie) = AOHC(spol:3, ie) - wg_i*berryO_nkc(spol:3)
+          AOHC(spol:3, ie) = AOHC(spol:3, ie) + wg_i*berryO_nkc(spol:3)
         END DO
       END IF
     END DO

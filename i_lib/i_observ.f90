@@ -62,17 +62,3 @@ SUBROUTINE i_observ_n(A_mat, B_mat, C_mat)
   CALL zgemm('N', 'N', nbnd, nbnd, nbnd, (1.D0, 0.D0), A_mat(1, 1), nbnd, &
              B_mat(1, 1), nbnd, (0.D0, 0.D0), C_mat(1, 1), nbnd)
 END SUBROUTINE i_observ_n
-!> C_mn = A_mk * B_kn \
-!> wrapper for each pol
-SUBROUTINE i_observ_n_pol(A_mat, B_mat, C_mat)
-  USE kinds, ONLY: DP
-  USE e_wvfct, ONLY: nbnd
-  IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)::A_mat(nbnd, nbnd, 3)
-  COMPLEX(DP), INTENT(IN)::B_mat(nbnd, nbnd, 3)
-  COMPLEX(DP), INTENT(OUT)::C_mat(nbnd, nbnd, 3)
-  INTEGER::ipol
-  DO ipol = 1, 3
-    CALL i_observ_n(A_mat(:, :, ipol), B_mat(:, :, ipol), C_mat(:, :, ipol))
-  END DO
-END SUBROUTINE i_observ_n_pol
