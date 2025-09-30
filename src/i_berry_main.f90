@@ -4,6 +4,7 @@ PROGRAM i_berry
   USE mp, ONLY: mp_bcast, mp_sum, mp_barrier
   USE io_global, ONLY: stdout
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
+  USE e_const, ONLY: m_inv, hbar
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
@@ -15,8 +16,8 @@ PROGRAM i_berry
   USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
   INTEGER:: iks, bpol
-  COMPLEX(DP), ALLOCATABLE::p_psi(:, :, :) !< (G,n,a) p_a|c_nk(G)>
-  COMPLEX(DP), ALLOCATABLE::p_mat(:, :, :) !< (n,m,a) <nk|p_a|mk>
+  COMPLEX(DP), ALLOCATABLE::v_psi(:, :, :) !< (G,n,a) v_a|c_nk(G)>
+  COMPLEX(DP), ALLOCATABLE::v_mat(:, :, :) !< (n,m,a) <nk|v_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
@@ -30,8 +31,8 @@ PROGRAM i_berry
   FLUSH (stdout)
 
   !> calc
-  ALLOCATE (p_psi(npwx*npol, nbnd, 3))
-  ALLOCATE (p_mat(nbnd, nbnd, 3))
+  ALLOCATE (v_psi(npwx*npol, nbnd, 3))
+  ALLOCATE (v_mat(nbnd, nbnd, 3))
   IF (lspin) THEN
     ALLOCATE (A_psi(npwx*npol, nbnd))
     ALLOCATE (BC_psi(npwx*npol, nbnd, 3))
@@ -45,12 +46,14 @@ PROGRAM i_berry
 
   DO iks = 1, nks
     CALL iks_start(iks, 'i_berry')
-    CALL i_compute_pmat(evc, p_psi, p_mat, iks)
+    CALL i_compute_pmat(evc, v_psi, v_mat, iks)
+    v_psi = v_psi*m_inv !< v=p/m
+    v_mat = v_mat*m_inv !< v=p/m
 
     !... Ordinary
     IF (lberry) THEN
       current_berry = 1
-      CALL i_berry_calc(p_mat, berry_kc(:, iks), AHC, iks)
+      CALL i_berry_calc(v_mat, berry_kc(:, iks), AHC, iks)
     END IF
 
     !... Spin
@@ -65,10 +68,11 @@ PROGRAM i_berry
         CALL i_observ_G_pol(BC_psi, Anti_mat)
 
         ! <u_nk| Sp |u_mk>
-        CALL i_spsi(p_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
-        CALL i_spsi(p_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
-        CALL i_spsi(p_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
+        CALL i_spsi(v_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
+        CALL i_spsi(v_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
+        CALL i_spsi(v_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
         CALL i_observ_G_pol(BC_psi, Anti_mat)
+        Anti_mat = Anti_mat/2 !< 1/2{S,v}
 
         CALL i_berry_calc(Anti_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
       END DO
@@ -77,12 +81,14 @@ PROGRAM i_berry
     !... Orbital
     IF (lorb) THEN
       current_berry = 3
-      CALL i_Lmat(p_mat, p_mat, L_mat, iks)
+      CALL i_Lmat(v_mat, v_mat, L_mat, iks)
       DO apol = 1, 3
+        Anti_mat = (0.0_DP, 0.0_DP)
         DO bpol = 1, 3
-          CALL i_observ_n(L_mat(:, :, apol), p_mat(:, :, bpol), Anti_mat(:, :, bpol))
-          CALL i_observ_n(p_mat(:, :, bpol), L_mat(:, :, apol), Anti_mat(:, :, bpol))
+          CALL i_observ_n(L_mat(:, :, apol), v_mat(:, :, bpol), Anti_mat(:, :, bpol))
+          CALL i_observ_n(v_mat(:, :, bpol), L_mat(:, :, apol), Anti_mat(:, :, bpol))
         END DO
+        Anti_mat = Anti_mat/2 !< 1/2{L,v}
         CALL i_berry_calc(Anti_mat, berryL_kc(apol, :, iks), LHC(apol, :, :), iks)
       END DO
     END IF
@@ -96,7 +102,7 @@ PROGRAM i_berry
 
   CALL print_iks(nks, 'i_berry')
 
-  DEALLOCATE (evc, p_psi, p_mat)
+  DEALLOCATE (evc, v_psi, v_mat)
   IF (lspin) THEN
     DEALLOCATE (A_psi, BC_psi, Anti_mat)
   END IF
@@ -115,8 +121,6 @@ PROGRAM i_berry
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 CONTAINS
   !
-  !> berry curvature for operator O
-  !> Omega^O_c(k) = -2 Im sum_{m!=n} <nk|J^O|mk> <mk|p|nk> / (E_mk - E_nk)^2
   SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
     USE e_const, ONLY: zi
     USE e_Ef, ONLY: E_fermi, degauss, &
@@ -144,18 +148,20 @@ CONTAINS
       DO jbnd = 1, nbnd
         dE = et_i - et(jbnd, iks)
         IF (ABS(dE) < eps) CYCLE
-        !> 2/(E_mk - E_nk)^2
-        M_val = 1/(dE + zi*eta)**2
+        !> hbar^2/(E_mk - E_nk)^2
+        M_val = (hbar**2)/(dE + zi*eta)**2
         DO kpol = 1, 3
           ! fortran array index start from 1 (not 0)
           ipol = MOD(kpol, 3) + 1
           jpol = MOD(kpol + 1, 3) + 1
 
-          QG_val = j_nma(ibnd, jbnd, ipol)*p_mat(jbnd, ibnd, jpol)*M_val
+          !> berryO_nkc(c) = 2 hbar^2 Im sum_{m!=n} <nk|j^O_a|mk> <mk|v_b|nk> / (E_mk - E_nk)^2
+          QG_val = j_nma(ibnd, jbnd, ipol)*v_mat(jbnd, ibnd, jpol)*M_val
           berryO_nkc(kpol) = berryO_nkc(kpol) + 2*AIMAG(QG_val)
           ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
 
           !> calculate AHC
+          !> test formula that using (f_i - f_j) instead of f_i
           IF (lAC) THEN
             IF (kpol >= spol) THEN
               DO ie = 1, E_cnt
@@ -171,6 +177,7 @@ CONTAINS
       CALL i_bcnk_write(berryO_nkc, iks, ibnd)
       wg_i = e_get_fnk(ibnd, iks)
       berryO_kc(:) = berryO_kc(:) + wg_i*berryO_nkc(:)
+      !> formula that using f_i
       IF (.NOT. lAC) THEN
         DO ie = 1, E_cnt
           wg_i = e_get_fnk(ie, ibnd, iks)

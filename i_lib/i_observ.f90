@@ -60,5 +60,5 @@ SUBROUTINE i_observ_n(A_mat, B_mat, C_mat)
   COMPLEX(DP), INTENT(OUT)::C_mat(nbnd, nbnd)
   !
   CALL zgemm('N', 'N', nbnd, nbnd, nbnd, (1.D0, 0.D0), A_mat(1, 1), nbnd, &
-             B_mat(1, 1), nbnd, (0.D0, 0.D0), C_mat(1, 1), nbnd)
+             B_mat(1, 1), nbnd, (1.D0, 0.D0), C_mat(1, 1), nbnd)
 END SUBROUTINE i_observ_n

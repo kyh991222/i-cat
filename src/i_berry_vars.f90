@@ -99,13 +99,12 @@ CONTAINS
   END SUBROUTINE i_berry_init
   ! ================================================== !
   SUBROUTINE i_berry_setup()
-    USE constants, ONLY: RYTOEV
-    USE io_global, ONLY: stdout
     USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
-                         ELECTRON_SI, H_PLANCK_SI, tpi
+                         RYTOEV, tpi
+    USE io_global, ONLY: stdout
     USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
-    USE e_const, ONLY: m_inv, e
+    USE e_const, ONLY: m_inv, e, hbar, Siemens_Ry2SI
     USE e_var, ONLY: eta
     USE e_Ef, ONLY: E_fermi, E_min, E_max, E_cnt
     REAL(DP)::BC_const, BC_conversion
@@ -127,7 +126,7 @@ CONTAINS
     IF (lberry) THEN
       ALLOCATE (berry_kc(3, nks))
       berry_kc = 0.0_DP
-      BC_const = -(m_inv**2) !< BC=-(~) & v=p/m
+      BC_const = -1 !< BC=-(~)
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berry_factor = BC_const*BC_conversion
       CALL i_bcnk_init(1)
@@ -136,12 +135,12 @@ CONTAINS
         AHC = 0.0_DP
         IF (l2D) THEN
           area_xy = alat*alat*ABS(at(1, 1)*at(2, 2) - at(1, 2)*at(2, 1))
-          HC_const = (-BC_const)/(area_xy)/nkstot*tpi
+          HC_const = BC_const/(area_xy)/nkstot*tpi
           HC_conversion = 1
         ELSE
-          HC_const = (ELECTRON_SI**2)/(H_PLANCK_SI/tpi) & !< (e^2/hbar) in SI
-                     *(-BC_const)/omega/nkstot  !< AHC = +(~)
-          HC_conversion = 1.0_DP/BOHR_RADIUS_CM !< (bohr**2)/(bohr**3) = 1/bohr
+          HC_const = (-BC_const)/omega/nkstot  !< AHC = +(~)
+          HC_conversion = 1.0_DP/BOHR_RADIUS_CM & !< (bohr**2)/(bohr**3) = 1/bohr
+                          *Siemens_Ry2SI
         END IF
         AHC_factor = HC_const*HC_conversion
       END IF
@@ -150,16 +149,17 @@ CONTAINS
     IF (lspin) THEN
       ALLOCATE (berryS_kc(3, 3, nks))
       berryS_kc = 0.0_DP
-      BC_const = +(m_inv**2)/2/2 !< SBC=+(~) & v=p/m & s=(hbar/2)sigma & j=(1/2){O,v}
+      BC_const = +1 !< SBC=+(~)
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berryS_factor = BC_const*BC_conversion
       CALL i_bcnk_init(2)
       IF (E_cnt /= 0) THEN
         ALLOCATE (SHC(3, 3, E_cnt))
         SHC = 0.0_DP
-        HC_const = (ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
+        HC_const = (e/hbar) & !< (e/hbar)
                    *(-BC_const)/omega/nkstot !< SHC=-(~)
-        HC_conversion = 1.0_DP/BOHR_RADIUS_CM*e !< e for (hbar/e units)
+        HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
+                        *Siemens_Ry2SI
         SHC_factor = HC_const*HC_conversion
       END IF
     END IF
@@ -168,17 +168,15 @@ CONTAINS
     IF (lorb) THEN
       ALLOCATE (berryL_kc(3, 3, nks))
       berryL_kc = 0.0_DP
-      BC_const = (m_inv**2) & !< LBC=+(~) & v=p/m from L
-                 /(2*m_inv)/2 & !< const of L & j=(1/2){O,v}
-                 *(m_inv**1) !< v=p/m from j
+      BC_const = +1 !< LBC=+(~)
       BC_conversion = (BOHR_RADIUS_ANGS**2)
       berryL_factor = BC_const*BC_conversion
       CALL i_bcnk_init(3)
       ALLOCATE (LHC(3, 3, E_cnt))
       LHC = 0.0_DP
-      HC_const = (ELECTRON_SI**2)/(H_PLANCK_SI/tpi)/e & !< (e/hbar)
-                 *(-BC_const)/omega/nkstot !< LHC=-(~)
-      HC_conversion = 1.0_DP/BOHR_RADIUS_CM*e !< e for (hbar/e units)
+      HC_const = (-BC_const)/omega/nkstot !< LHC=-(~)
+      HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
+                      *Siemens_Ry2SI
       LHC_factor = HC_const*HC_conversion
     END IF
     !... Relativistic SLI

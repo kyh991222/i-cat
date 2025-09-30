@@ -1,8 +1,7 @@
-!> s_psi = (sigma) psi_
-!> Apply pauli matrices
+!> Apply Spin operator
 SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
   USE kinds, ONLY: DP
-  USE e_const, ONLY: zi
+  USE e_const, ONLY: zi, hbar
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
   USE lsda_mod, ONLY: isk
   IMPLICIT NONE
@@ -34,20 +33,21 @@ SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
   ELSE
     CALL errore("i_spsi", "spinless calculation (nspin=1) is given", 1)
   END IF
+  s_psi = s_psi*(hbar/2) !< S = (hbar/2)sigma
 END SUBROUTINE i_spsi
 
 !> Apply Orbital Momentum Angular Operator (L) \
 !> L_mn = Im{sum_k (v1_mk x v2_kn) / (dE_mk+dE_nk)}
-SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
+SUBROUTINE i_Lmat(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE e_var, ONLY: eps
   USE e_wvfct, ONLY: nbnd
-  USE e_const, ONLY: zi
+  USE e_const, ONLY: zi, m_inv
   USE e_var, ONLY: eta
   IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)::p_mat1(nbnd, nbnd, 3)
-  COMPLEX(DP), INTENT(IN)::p_mat2(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::v_mat2(nbnd, nbnd, 3)
   COMPLEX(DP), INTENT(OUT)::L_mat(nbnd, nbnd, 3)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, jbnd, kbnd
@@ -66,23 +66,24 @@ SUBROUTINE i_Lmat(p_mat1, p_mat2, L_mat, iks)
           IF (ABS(dE_nk) <= eps) CYCLE
           !
           L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
-                                    - zi*(p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, jbnd, jpol) &
-                                          - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, jbnd, ipol)) &
+                                    - (zi/2/m_inv) &
+                                    *(v_mat1(ibnd, kbnd, ipol)*v_mat2(kbnd, jbnd, jpol) &
+                                      - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, jbnd, ipol)) &
                                     *(1.D0/(dE_nk + zi*eta) + 1.D0/(dE_mk + zi*eta))
         END DO
       END DO
     END DO
   END DO
 END SUBROUTINE i_Lmat
-SUBROUTINE i_Lmat_diag(p_mat1, p_mat2, L_mat, iks)
+SUBROUTINE i_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE e_const, ONLY: zi
   USE e_var, ONLY: eps, eta
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
-  COMPLEX(DP), INTENT(IN)::p_mat1(nbnd, nbnd, 3)
-  COMPLEX(DP), INTENT(IN)::p_mat2(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
+  COMPLEX(DP), INTENT(IN)::v_mat2(nbnd, nbnd, 3)
   REAL(DP), INTENT(OUT)::L_mat(nbnd, 3)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, kbnd
@@ -97,13 +98,14 @@ SUBROUTINE i_Lmat_diag(p_mat1, p_mat2, L_mat, iks)
         dE_nk = et(ibnd, iks) - et(kbnd, iks)
         IF (ABS(dE_nk) <= eps) CYCLE
         L_mat(ibnd, kpol) = L_mat(ibnd, kpol) &
-                            + AIMAG((p_mat1(ibnd, kbnd, ipol)*p_mat2(kbnd, ibnd, jpol) &
-                                     - p_mat1(ibnd, kbnd, jpol)*p_mat2(kbnd, ibnd, ipol)) &
+                            + AIMAG((v_mat1(ibnd, kbnd, ipol)*v_mat2(kbnd, ibnd, jpol) &
+                                     - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, ibnd, ipol)) &
                                     *2.D0/(dE_nk + zi*eta))
       END DO
     END DO
   END DO
 END SUBROUTINE i_Lmat_diag
+!> (deprecated)
 !> L_nn = Im <r_a u_nk | (E_nk-H) | r_b u_nk>
 SUBROUTINE i_Lmat_rHr(Lmat, iks)
   USE kinds, ONLY: DP
