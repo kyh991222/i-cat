@@ -1,5 +1,5 @@
-!> Apply Spin operator
-SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
+!> Apply Pauli Matrices to wavefunctions
+SUBROUTINE i_pauli_matrices(psi_, s_psi, apol, iks)
   USE kinds, ONLY: DP
   USE e_const, ONLY: zi, hbar
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
@@ -33,7 +33,20 @@ SUBROUTINE i_spsi(psi_, s_psi, apol, iks)
   ELSE
     CALL errore("i_spsi", "spinless calculation (nspin=1) is given", 1)
   END IF
-  s_psi = s_psi*(hbar/2) !< S = (hbar/2)sigma
+END SUBROUTINE i_pauli_matrices
+!> Apply Spin operator
+SUBROUTINE i_spsi(psi_, S_psi, apol, iks)
+  USE kinds, ONLY: DP
+  USE e_const, ONLY: zi, hbar
+  USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
+  USE lsda_mod, ONLY: isk
+  IMPLICIT NONE
+  COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
+  COMPLEX(DP), INTENT(OUT)::S_psi(npwx*npol, nbnd)
+  INTEGER, INTENT(IN)::apol
+  INTEGER, INTENT(IN)::iks
+  CALL i_pauli_matrices(psi_, S_psi, apol, iks)
+  S_psi = S_psi*(hbar/2) !< S = (hbar/2)sigma
 END SUBROUTINE i_spsi
 
 !> Apply Orbital Momentum Angular Operator (L) \

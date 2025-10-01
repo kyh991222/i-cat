@@ -50,7 +50,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   ELSE
     DO apol = 1, 3
       IF (lsda .AND. apol /= 3) CYCLE
-      CALL i_spsi(evc, O_psi, apol, iks)
+      CALL i_pauli_matrices(evc, O_psi, apol, iks)
 
       IF (lwrite_hermite) THEN
         ALLOCATE (var_mn(nbnd, nbnd))
