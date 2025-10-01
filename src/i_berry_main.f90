@@ -122,7 +122,7 @@ PROGRAM i_berry
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 CONTAINS
   !
-  SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC, iks)
+  SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC_cE, iks)
     USE e_const, ONLY: zi
     USE e_Ef, ONLY: E_fermi, degauss, &
                     E_cnt, E_ie_Ry, e_get_wg, e_get_fnk
@@ -132,7 +132,7 @@ CONTAINS
     ! "O": Operator
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     REAL(DP), INTENT(OUT) :: OBC_kc(3) !< Omega^O_c(k) for operator O
-    REAL(DP), INTENT(INOUT) :: OHC(3, E_cnt) !< sigma^O_c(E) for operator O
+    REAL(DP), INTENT(INOUT) :: OHC_cE(3, E_cnt) !< sigma^O_c(E) for operator O
     INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
     REAL(DP)::et_i, dE, wg_i, wg_j
@@ -169,7 +169,7 @@ CONTAINS
               DO ie = 1, E_cnt
                 wg_i = e_get_fnk(ie, ibnd, iks)
                 wg_j = e_get_fnk(ie, jbnd, iks)
-                OHC(kpol, ie) = OHC(kpol, ie) + AIMAG(QG_val)*(wg_i - wg_j)
+                OHC_cE(kpol, ie) = OHC_cE(kpol, ie) + AIMAG(QG_val)*(wg_i - wg_j)
               END DO
             END IF
           END IF
@@ -183,7 +183,7 @@ CONTAINS
       IF (.NOT. lAC) THEN
         DO ie = 1, E_cnt
           wg_i = e_get_fnk(ie, ibnd, iks)
-          OHC(spol:3, ie) = OHC(spol:3, ie) + wg_i*OBC_nkc(spol:3)
+          OHC_cE(spol:3, ie) = OHC_cE(spol:3, ie) + wg_i*OBC_nkc(spol:3)
         END DO
       END IF
     END DO
