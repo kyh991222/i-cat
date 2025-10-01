@@ -65,6 +65,7 @@ PROGRAM i_berry
         ! <u_nk| pS |u_mk>
         CALL i_spsi(evc, A_psi, apol, iks)
         CALL i_compute_ppsi(A_psi, BC_psi, iks)
+        BC_psi = BC_psi*m_inv !< v=p/m
         CALL i_observ_G_pol(BC_psi, Anti_mat)
 
         ! <u_nk| Sp |u_mk>
@@ -85,8 +86,8 @@ PROGRAM i_berry
       DO apol = 1, 3
         Anti_mat = (0.0_DP, 0.0_DP)
         DO bpol = 1, 3
-          CALL i_observ_n(L_mat(:, :, apol), v_mat(:, :, bpol), Anti_mat(:, :, bpol))
           CALL i_observ_n(v_mat(:, :, bpol), L_mat(:, :, apol), Anti_mat(:, :, bpol))
+          CALL i_observ_n(L_mat(:, :, apol), v_mat(:, :, bpol), Anti_mat(:, :, bpol))
         END DO
         Anti_mat = Anti_mat/2 !< 1/2{L,v}
         CALL i_berry_calc(Anti_mat, berryL_kc(apol, :, iks), LHC(apol, :, :), iks)
@@ -173,8 +174,8 @@ CONTAINS
           END IF
         END DO
       END DO
-      !> calculate Omega_n(k) using kubo formula
       CALL i_bcnk_write(berryO_nkc, iks, ibnd)
+      !> calculate Omega_n(k) using kubo formula
       wg_i = e_get_fnk(ibnd, iks)
       berryO_kc(:) = berryO_kc(:) + wg_i*berryO_nkc(:)
       !> formula that using f_i

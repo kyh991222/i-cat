@@ -100,7 +100,7 @@ CONTAINS
   ! ================================================== !
   SUBROUTINE i_berry_setup()
     USE constants, ONLY: BOHR_RADIUS_ANGS, BOHR_RADIUS_SI, BOHR_RADIUS_CM, &
-                         RYTOEV, tpi
+                         RYTOEV, tpi, e2
     USE io_global, ONLY: stdout
     USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
@@ -138,7 +138,7 @@ CONTAINS
           HC_const = BC_const/(area_xy)/nkstot*tpi
           HC_conversion = 1
         ELSE
-          HC_const = (-BC_const)/omega/nkstot  !< AHC = +(~)
+          HC_const = +(e2/hbar)/omega/nkstot  !< AHC = +(~)
           HC_conversion = 1.0_DP/BOHR_RADIUS_CM & !< (bohr**2)/(bohr**3) = 1/bohr
                           *Siemens_Ry2SI
         END IF
@@ -156,8 +156,7 @@ CONTAINS
       IF (E_cnt /= 0) THEN
         ALLOCATE (SHC(3, 3, E_cnt))
         SHC = 0.0_DP
-        HC_const = (e/hbar) & !< (e/hbar)
-                   *(-BC_const)/omega/nkstot !< SHC=-(~)
+        HC_const = -(e/hbar)/omega/nkstot !< SHC=-(~)
         HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
                         *Siemens_Ry2SI
         SHC_factor = HC_const*HC_conversion
@@ -174,7 +173,7 @@ CONTAINS
       CALL i_bcnk_init(3)
       ALLOCATE (LHC(3, 3, E_cnt))
       LHC = 0.0_DP
-      HC_const = (-BC_const)/omega/nkstot !< LHC=-(~)
+      HC_const = -(e/hbar)/omega/nkstot !< LHC=-(~)
       HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
                       *Siemens_Ry2SI
       LHC_factor = HC_const*HC_conversion
