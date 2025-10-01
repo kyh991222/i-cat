@@ -21,27 +21,26 @@ MODULE i_berry_vars
   INTEGER::current_berry = 0
   !< for iubcnk factor. \
   !< 1: ordinary, 2: spin, 3: orbital, 4: relativistic SLI
-  ! "O": Operator
-  !... "": ordinary
+  !... "": ordinary / "A": Anomalous
   LOGICAL::lberry = .FALSE.
   REAL(DP), ALLOCATABLE::berry_kc(:, :) !< (c,k) Omega_c(k)
-  REAL(DP), ALLOCATABLE::AHC(:, :) !< (c,E) sigma_c(E)
+  REAL(DP), ALLOCATABLE::AHC_cE(:, :) !< (c,E) sigma_c(E)
   REAL(DP):: berry_factor, AHC_factor
   !... "S": spin
   LOGICAL::lspin = .FALSE.
-  REAL(DP), ALLOCATABLE::berryS_kc(:, :, :) !< (alpha,c,k) Omega_c^S,alpha(k)
-  REAL(DP), ALLOCATABLE::SHC(:, :, :) !< (alpha,c,E) sigma_c^S,alpha(E)
-  REAL(DP):: berryS_factor, SHC_factor
+  REAL(DP), ALLOCATABLE::SBC_kc(:, :, :) !< (alpha,c,k) Omega_c^S,alpha(k)
+  REAL(DP), ALLOCATABLE::SHC_cE(:, :, :) !< (alpha,c,E) sigma_c^S,alpha(E)
+  REAL(DP):: SBC_factor, SHC_factor
   !... "L": orbital
   LOGICAL::lorb = .FALSE.
-  REAL(DP), ALLOCATABLE::berryL_kc(:, :, :) !< (alpha,c,k) Omega_c^L,alpha(k)
-  REAL(DP), ALLOCATABLE::LHC(:, :, :) !< (alpha,c,E) sigma_c^L,alpha(E)
-  REAL(DP):: berryL_factor, LHC_factor
+  REAL(DP), ALLOCATABLE::LBC_kc(:, :, :) !< (alpha,c,k) Omega_c^L,alpha(k)
+  REAL(DP), ALLOCATABLE::LHC_cE(:, :, :) !< (alpha,c,E) sigma_c^L,alpha(E)
+  REAL(DP):: LBC_factor, LHC_factor
   !... "R": relativistic SLI
   LOGICAL::lSLI = .FALSE.
-  REAL(DP), ALLOCATABLE::berryR_kc(:, :, :) !< (alpha,c,k) Omega_c^Lambda,alpha(k)
-  REAL(DP), ALLOCATABLE::RHC(:, :, :) !< (alpha,c,E) sigma_c^Lambda,alpha(E)
-  REAL(DP):: berryR_factor, RHC_factor
+  REAL(DP), ALLOCATABLE::RBC_kc(:, :, :) !< (alpha,c,k) Omega_c^Lambda,alpha(k)
+  REAL(DP), ALLOCATABLE::RHC_cE(:, :, :) !< (alpha,c,E) sigma_c^Lambda,alpha(E)
+  REAL(DP):: RBC_factor, RHC_factor
 CONTAINS
   SUBROUTINE i_berry_init()
     USE mp, ONLY: mp_bcast
@@ -131,8 +130,8 @@ CONTAINS
       berry_factor = BC_const*BC_conversion
       CALL i_bcnk_init(1)
       IF (E_cnt /= 0) THEN
-        ALLOCATE (AHC(3, E_cnt))
-        AHC = 0.0_DP
+        ALLOCATE (AHC_cE(3, E_cnt))
+        AHC_cE = 0.0_DP
         IF (l2D) THEN
           area_xy = alat*alat*ABS(at(1, 1)*at(2, 2) - at(1, 2)*at(2, 1))
           HC_const = BC_const/(area_xy)/nkstot*tpi
@@ -147,15 +146,15 @@ CONTAINS
     END IF
     !... Spin
     IF (lspin) THEN
-      ALLOCATE (berryS_kc(3, 3, nks))
-      berryS_kc = 0.0_DP
+      ALLOCATE (SBC_kc(3, 3, nks))
+      SBC_kc = 0.0_DP
       BC_const = +1 !< SBC=+(~)
       BC_conversion = (BOHR_RADIUS_ANGS**2)
-      berryS_factor = BC_const*BC_conversion
+      SBC_factor = BC_const*BC_conversion
       CALL i_bcnk_init(2)
       IF (E_cnt /= 0) THEN
-        ALLOCATE (SHC(3, 3, E_cnt))
-        SHC = 0.0_DP
+        ALLOCATE (SHC_cE(3, 3, E_cnt))
+        SHC_cE = 0.0_DP
         HC_const = -(e/hbar)/omega/nkstot !< SHC=-(~)
         HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
                         *Siemens_Ry2SI
@@ -165,14 +164,14 @@ CONTAINS
     !... Orbital
     !important: TODO
     IF (lorb) THEN
-      ALLOCATE (berryL_kc(3, 3, nks))
-      berryL_kc = 0.0_DP
+      ALLOCATE (LBC_kc(3, 3, nks))
+      LBC_kc = 0.0_DP
       BC_const = +1 !< LBC=+(~)
       BC_conversion = (BOHR_RADIUS_ANGS**2)
-      berryL_factor = BC_const*BC_conversion
+      LBC_factor = BC_const*BC_conversion
       CALL i_bcnk_init(3)
-      ALLOCATE (LHC(3, 3, E_cnt))
-      LHC = 0.0_DP
+      ALLOCATE (LHC_cE(3, 3, E_cnt))
+      LHC_cE = 0.0_DP
       HC_const = -(e/hbar)/omega/nkstot !< LHC=-(~)
       HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
                       *Siemens_Ry2SI
@@ -180,11 +179,11 @@ CONTAINS
     END IF
     !... Relativistic SLI
     IF (lSLI) THEN
-      ALLOCATE (berryR_kc(3, 3, nks))
-      berryR_kc = 0.0_DP
+      ALLOCATE (RBC_kc(3, 3, nks))
+      RBC_kc = 0.0_DP
       CALL i_bcnk_init(4)
-      ALLOCATE (RHC(3, 3, E_cnt))
-      RHC = 0.0_DP
+      ALLOCATE (RHC_cE(3, 3, E_cnt))
+      RHC_cE = 0.0_DP
     END IF
   END SUBROUTINE i_berry_setup
   ! ================================================== !
@@ -197,34 +196,34 @@ CONTAINS
       berry_kc = berry_kc*berry_factor
       CALL i_write_Berry('', berry_kc, 'Angstrom^2')
       IF (E_cnt /= 0) THEN
-        AHC = AHC*AHC_factor
+        AHC_cE = AHC_cE*AHC_factor
         IF (l2D) THEN !> Chern
-          CALL i_write_HC('Chern', AHC)
+          CALL i_write_HC('Chern', AHC_cE)
         ELSE !> AHC
-          CALL i_write_HC('ahc', AHC, 'S/cm')
+          CALL i_write_HC('ahc', AHC_cE, 'S/cm')
         END IF
-        DEALLOCATE (AHC)
+        DEALLOCATE (AHC_cE)
       END IF
       DEALLOCATE (berry_kc)
     END IF
 
     !... Spin
     IF (lspin) THEN
-      CALL i_write_Berry_pol(berryS_kc, berryS_factor, 'S', '(hbar)(Angstrom^2)')
-      DEALLOCATE (berryS_kc)
+      CALL i_write_Berry_pol(SBC_kc, SBC_factor, 'S', '(hbar)(Angstrom^2)')
+      DEALLOCATE (SBC_kc)
       IF (E_cnt /= 0) THEN
-        CALL i_write_HC_pol(SHC, SHC_factor, 'S', '(hbar/e)(S/cm)')
-        DEALLOCATE (SHC)
+        CALL i_write_HC_pol(SHC_cE, SHC_factor, 'S', '(hbar/e)(S/cm)')
+        DEALLOCATE (SHC_cE)
       END IF
     END IF
 
     !... Orbital
     IF (lorb) THEN
-      CALL i_write_Berry_pol(berryL_kc, berryL_factor, 'L', '(hbar)(Angstrom^2)')
-      DEALLOCATE (berryL_kc)
+      CALL i_write_Berry_pol(LBC_kc, LBC_factor, 'L', '(hbar)(Angstrom^2)')
+      DEALLOCATE (LBC_kc)
       IF (E_cnt /= 0) THEN
-        CALL i_write_HC_pol(LHC, LHC_factor, 'L', '(hbar/e)(S/cm)')
-        DEALLOCATE (LHC)
+        CALL i_write_HC_pol(LHC_cE, LHC_factor, 'L', '(hbar/e)(S/cm)')
+        DEALLOCATE (LHC_cE)
       END IF
     END IF
 
@@ -233,19 +232,19 @@ CONTAINS
 
     CALL stop_clock('i_berry_fin')
   CONTAINS
-    SUBROUTINE i_write_Berry_pol(berryO_kc, berryO_factor, prefix, units)
+    SUBROUTINE i_write_Berry_pol(OBC_kc, OBC_factor, prefix, units)
       USE noncollin_module, ONLY: noncolin
-      REAL(DP), INTENT(INOUT)::berryO_kc(:, :, :)
-      REAL(DP), INTENT(IN)::berryO_factor
+      REAL(DP), INTENT(INOUT)::OBC_kc(:, :, :)
+      REAL(DP), INTENT(IN)::OBC_factor
       CHARACTER(LEN=*), INTENT(IN)::prefix
       CHARACTER(LEN=*), INTENT(IN)::units
       !
-      berryO_kc = berryO_kc*berryO_factor
+      OBC_kc = OBC_kc*OBC_factor
       IF (noncolin) THEN
-        CALL i_write_Berry(prefix//'x_', berryO_kc(1, :, :), units)
-        CALL i_write_Berry(prefix//'y_', berryO_kc(2, :, :), units)
+        CALL i_write_Berry(prefix//'x_', OBC_kc(1, :, :), units)
+        CALL i_write_Berry(prefix//'y_', OBC_kc(2, :, :), units)
       END IF
-      CALL i_write_Berry(prefix//'z_', berryO_kc(3, :, :), units)
+      CALL i_write_Berry(prefix//'z_', OBC_kc(3, :, :), units)
     END SUBROUTINE i_write_Berry_pol
     !
     SUBROUTINE i_write_HC_pol(AOHC, AOHC_factor, prefix, units)
@@ -403,13 +402,13 @@ CONTAINS
         (bc_nk(idx)*berry_factor, idx=1, 3)
     CASE (2)
       WRITE (iubcnk(jdx), 2002) ibnd, global_iks, &
-        (bc_nk(idx)*berryS_factor, idx=1, 3)
+        (bc_nk(idx)*SBC_factor, idx=1, 3)
     CASE (3)
       WRITE (iubcnk(jdx), 2002) ibnd, global_iks, &
-        (bc_nk(idx)*berryL_factor, idx=1, 3)
+        (bc_nk(idx)*LBC_factor, idx=1, 3)
     CASE (4)
       WRITE (iubcnk(jdx), 2002) ibnd, global_iks, &
-        (bc_nk(idx)*berryR_factor, idx=1, 3)
+        (bc_nk(idx)*RBC_factor, idx=1, 3)
     CASE default
       CALL errore('i_bcnk_write', 'invalid current_bcnk', 1)
     END SELECT

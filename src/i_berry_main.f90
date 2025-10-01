@@ -9,10 +9,10 @@ PROGRAM i_berry
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
                           apol, current_berry, &
-                          lberry, berry_kc, AHC, &
-                          lspin, berryS_kc, SHC, &
-                          lorb, berryL_kc, LHC, &
-                          lSLI, berryR_kc, RHC
+                          lberry, berry_kc, AHC_cE, &
+                          lspin, SBC_kc, SHC_cE, &
+                          lorb, LBC_kc, LHC_cE, &
+                          lSLI, RBC_kc, RHC_cE
   USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
   INTEGER:: iks, bpol
@@ -53,7 +53,7 @@ PROGRAM i_berry
     !... Ordinary
     IF (lberry) THEN
       current_berry = 1
-      CALL i_berry_calc(v_mat, berry_kc(:, iks), AHC, iks)
+      CALL i_berry_calc(v_mat, berry_kc(:, iks), AHC_cE, iks)
     END IF
 
     !... Spin
@@ -75,7 +75,7 @@ PROGRAM i_berry
         CALL i_observ_G_pol(BC_psi, Anti_mat)
         Anti_mat = Anti_mat/2 !< 1/2{S,v}
 
-        CALL i_berry_calc(Anti_mat, berryS_kc(apol, :, iks), SHC(apol, :, :), iks)
+        CALL i_berry_calc(Anti_mat, SBC_kc(apol, :, iks), SHC_cE(apol, :, :), iks)
       END DO
     END IF
 
@@ -90,7 +90,7 @@ PROGRAM i_berry
           CALL i_observ_n(L_mat(:, :, apol), v_mat(:, :, bpol), Anti_mat(:, :, bpol))
         END DO
         Anti_mat = Anti_mat/2 !< 1/2{L,v}
-        CALL i_berry_calc(Anti_mat, berryL_kc(apol, :, iks), LHC(apol, :, :), iks)
+        CALL i_berry_calc(Anti_mat, LBC_kc(apol, :, iks), LHC_cE(apol, :, :), iks)
       END DO
     END IF
 
@@ -122,29 +122,30 @@ PROGRAM i_berry
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 CONTAINS
   !
-  SUBROUTINE i_berry_calc(j_nma, berryO_kc, AOHC, iks)
+  SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC, iks)
     USE e_const, ONLY: zi
     USE e_Ef, ONLY: E_fermi, degauss, &
                     E_cnt, E_ie_Ry, e_get_wg, e_get_fnk
     USE e_var, ONLY: eps, eta
     USE i_berry_vars, ONLY: spol, i_bcnk_write, lAC
     USE wvfct, ONLY: et
+    ! "O": Operator
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
-    REAL(DP), INTENT(OUT) :: berryO_kc(3) !< Omega^O_c(k)
-    REAL(DP), INTENT(INOUT) :: AOHC(3, E_cnt)
+    REAL(DP), INTENT(OUT) :: OBC_kc(3) !< Omega^O_c(k) for operator O
+    REAL(DP), INTENT(INOUT) :: OHC(3, E_cnt) !< sigma^O_c(E) for operator O
     INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
     REAL(DP)::et_i, dE, wg_i, wg_j
     COMPLEX(DP)::M_val !< tmp value
     COMPLEX(DP)::QG_val !< Quantum Geometric
-    REAL(DP)::berryO_nkc(3) !< Omega_nc (k)
+    REAL(DP)::OBC_nkc(3) !< Omega_nc (k)
     ! COMPLEX(DP)::QM_nkc(3) !< d_nc(k)
     !
     CALL start_clock('i_berry_calc')
     DO ibnd = 1, nbnd
       !> calculate Omega_nm(k) using kubo formula
       et_i = et(ibnd, iks)
-      berryO_nkc = 0.0_DP
+      OBC_nkc = 0.0_DP
       ! QM_nkc = 0.0_DP
       DO jbnd = 1, nbnd
         dE = et_i - et(jbnd, iks)
@@ -156,9 +157,9 @@ CONTAINS
           ipol = MOD(kpol, 3) + 1
           jpol = MOD(kpol + 1, 3) + 1
 
-          !> berryO_nkc(c) = 2 hbar^2 Im sum_{m!=n} <nk|j^O_a|mk> <mk|v_b|nk> / (E_mk - E_nk)^2
+          !> OBC_nkc(c) = 2 hbar^2 Im sum_{m!=n} <nk|j^O_a|mk> <mk|v_b|nk> / (E_mk - E_nk)^2
           QG_val = j_nma(ibnd, jbnd, ipol)*v_mat(jbnd, ibnd, jpol)*M_val
-          berryO_nkc(kpol) = berryO_nkc(kpol) + 2*AIMAG(QG_val)
+          OBC_nkc(kpol) = OBC_nkc(kpol) + 2*AIMAG(QG_val)
           ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val
 
           !> calculate AHC
@@ -168,21 +169,21 @@ CONTAINS
               DO ie = 1, E_cnt
                 wg_i = e_get_fnk(ie, ibnd, iks)
                 wg_j = e_get_fnk(ie, jbnd, iks)
-                AOHC(kpol, ie) = AOHC(kpol, ie) + AIMAG(QG_val)*(wg_i - wg_j)
+                OHC(kpol, ie) = OHC(kpol, ie) + AIMAG(QG_val)*(wg_i - wg_j)
               END DO
             END IF
           END IF
         END DO
       END DO
-      CALL i_bcnk_write(berryO_nkc, iks, ibnd)
+      CALL i_bcnk_write(OBC_nkc, iks, ibnd)
       !> calculate Omega_n(k) using kubo formula
       wg_i = e_get_fnk(ibnd, iks)
-      berryO_kc(:) = berryO_kc(:) + wg_i*berryO_nkc(:)
+      OBC_kc(:) = OBC_kc(:) + wg_i*OBC_nkc(:)
       !> formula that using f_i
       IF (.NOT. lAC) THEN
         DO ie = 1, E_cnt
           wg_i = e_get_fnk(ie, ibnd, iks)
-          AOHC(spol:3, ie) = AOHC(spol:3, ie) + wg_i*berryO_nkc(spol:3)
+          OHC(spol:3, ie) = OHC(spol:3, ie) + wg_i*OBC_nkc(spol:3)
         END DO
       END IF
     END DO
