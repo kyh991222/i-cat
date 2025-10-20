@@ -3,7 +3,7 @@ SUBROUTINE i_simple_vel_init()
   IMPLICIT NONE
   IF (.NOT. lwrite_hermite) THEN
     CALL errore("i_simple_vel_init", &
-                "lwrite_hermite == .FALSE. is not implemented.")
+                "lwrite_hermite == .FALSE. is not implemented.", 1)
   END IF
 END SUBROUTINE i_simple_vel_init
 SUBROUTINE i_simple_vel_body(iks)
