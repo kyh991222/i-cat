@@ -1,5 +1,7 @@
 SUBROUTINE i_simple_vel_init()
+  USE i_simple_vars, ONLY: var_pol
   IMPLICIT NONE
+  var_pol = 0.0D0
 END SUBROUTINE i_simple_vel_init
 SUBROUTINE i_simple_vel_body(iks)
   USE kinds, ONLY: DP
@@ -19,7 +21,7 @@ SUBROUTINE i_simple_vel_body(iks)
   DO ibnd = 1, nbnd
     DO apol = 1, 3
       var_pol(apol) = var_pol(apol) + &
-                      REAL(p_mat(ibnd, ibnd, apol), DP)*e_get_wg(iks, ibnd)
+                      REAL(p_mat(ibnd, ibnd, apol), DP)*e_get_wg(ibnd, iks)
     END DO
   END DO
   IF (lwrite_hermite) THEN
@@ -29,9 +31,12 @@ SUBROUTINE i_simple_vel_body(iks)
   END IF
 END SUBROUTINE i_simple_vel_body
 SUBROUTINE i_simple_vel_fin()
+  USE mp, ONLY: mp_sum
+  USE mp_pools, ONLY: inter_pool_comm
   USE io_files, ONLY: stdout
   USE i_simple_vars, ONLY: var_pol
   IMPLICIT NONE
+  CALL mp_sum(var_pol, inter_pool_comm)
   WRITE (stdout, *) '  Simple Velocity Expectation Values (a.u.):'
   WRITE (stdout, '(A,3F15.8)') '    <P_x>       <P_y>       <P_z> : ', &
     var_pol(1), var_pol(2), var_pol(3)
