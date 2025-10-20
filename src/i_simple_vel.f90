@@ -1,10 +1,5 @@
 SUBROUTINE i_simple_vel_init()
-  USE i_simple_vars, ONLY: lwrite_hermite
   IMPLICIT NONE
-  IF (.NOT. lwrite_hermite) THEN
-    CALL errore("i_simple_vel_init", &
-                "lwrite_hermite == .FALSE. is not implemented.", 1)
-  END IF
 END SUBROUTINE i_simple_vel_init
 SUBROUTINE i_simple_vel_body(iks)
   USE kinds, ONLY: DP
@@ -21,11 +16,23 @@ SUBROUTINE i_simple_vel_body(iks)
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_mat(nbnd, nbnd, 3)
   CALL i_compute_pmat(evc, p_psi, p_mat, iks)
-  DO apol = 1, 3
-    CALL i_write_Hermite(nbnd, p_mat(:, :, apol), iks)
+  DO ibnd = 1, nbnd
+    DO apol = 1, 3
+      var_pol(apol) = var_pol(apol) + &
+                      REAL(p_mat(ibnd, ibnd, apol), DP)*e_get_wg(iks, ibnd)
+    END DO
   END DO
+  IF (lwrite_hermite) THEN
+    DO apol = 1, 3
+      CALL i_write_Hermite(nbnd, p_mat(:, :, apol), iks)
+    END DO
+  END IF
 END SUBROUTINE i_simple_vel_body
 SUBROUTINE i_simple_vel_fin()
+  USE io_files, ONLY: stdout
+  USE i_simple_vars, ONLY: var_pol
   IMPLICIT NONE
-  ! nothing
+  WRITE (stdout, *) '  Simple Velocity Expectation Values (a.u.):'
+  WRITE (stdout, '(A,3F15.8)') '    <P_x>       <P_y>       <P_z> : ', &
+    var_pol(1), var_pol(2), var_pol(3)
 END SUBROUTINE i_simple_vel_fin
