@@ -1,4 +1,3 @@
-i_fin.o : 
 i_hemite.o : 
 i_iks.o : 
 i_io.o : 
