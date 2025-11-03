@@ -51,10 +51,10 @@ CONTAINS
     END DO
   END SUBROUTINE i_momentum
   SUBROUTINE i_momentum_ipol(psi_, p_psi, iks, ipol)
-    USE klist, ONLY: xk
+    USE klist, ONLY: xk, igk_k
     USE gvect, ONLY: g
     USE cell_base, ONLY: tpiba
-    USE e_wvfct, ONLY: igk_k, npw, noncolin
+    USE e_wvfct, ONLY: npw, noncolin
     COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
     COMPLEX(DP), INTENT(OUT)::p_psi(npwx*npol, nbnd)
     INTEGER, INTENT(IN)::iks
@@ -132,9 +132,9 @@ CONTAINS
     USE uspp, ONLY: okvan
     USE wavefunctions, ONLY: evc
     USE io_files, ONLY: restart_dir
-    USE e_wvfct, ONLY: nbnd, npwx, npol, igk_k
+    USE e_wvfct, ONLY: nbnd, npwx, npol
     USE wvfct, ONLY: et, npw
-    USE klist, ONLY: xk
+    USE klist, ONLY: xk, igk_k
     USE uspp, ONLY: vkb, nkb
     USE becmod, ONLY: allocate_bec_type, deallocate_bec_type
     USE uspp_init, ONLY: init_us_2

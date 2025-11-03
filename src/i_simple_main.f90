@@ -1,7 +1,7 @@
 PROGRAM i_simple
   USE kinds, ONLY: DP
   USE io_files, ONLY: stdout
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, i_print_iks
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock
   IMPLICIT NONE
@@ -12,7 +12,7 @@ PROGRAM i_simple
   !> init
   CALL e_env("i_simple")
   CALL i_simple_init()
-  CALL e_init()
+  CALL e_init("ICAT simple")
   CALL i_simple_setup()
   FLUSH (stdout)
 
@@ -24,7 +24,7 @@ PROGRAM i_simple
     CALL i_simple_calc_body()
   END DO
 
-  CALL print_iks(nks, 'i_simple')
+  CALL i_print_iks(nks, 'i_simple')
   CALL i_simple_calc_fin()
 
   !> end

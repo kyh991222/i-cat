@@ -128,8 +128,10 @@ SUBROUTINE i_Lmat_rHr(Lmat, iks)
   USE cell_base, ONLY: at, alat
   USE ions_base, ONLY: tau, amass, nat, ityp, cdmi, ions_cofmass
   USE wvfct, ONLY: et
+  USE wavefunctions, ONLY: evc
+  USE klist, ONLY: igk_k
   USE i_const, ONLY: zi
-  USE e_wvfct, ONLY: nbnd, evc, npw, npwx, igk_k, npol, noncolin
+  USE e_wvfct, ONLY: nbnd, npw, npwx, npol, noncolin
   USE uspp, ONLY: nkb
   USE becmod, ONLY: allocate_bec_type, deallocate_bec_type, becp
   IMPLICIT NONE
@@ -223,7 +225,8 @@ SUBROUTINE i_rxp_mat(rxp_mat, iks)
   USE klist, ONLY: igk_k
   USE cell_base, ONLY: at, alat
   USE ions_base, ONLY: tau, amass, nat, ityp, cdmi, ions_cofmass
-  USE e_wvfct, ONLY: npw, npwx, npol, nbnd, noncolin, evc
+  USE wavefunctions
+  USE e_wvfct, ONLY: npw, npwx, npol, nbnd, noncolin
   USE i_ppsi, ONLY: i_compute_ppsi
   IMPLICIT NONE
   COMPLEX(DP), INTENT(OUT)::rxp_mat(nbnd, nbnd, 3)

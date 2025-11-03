@@ -3,7 +3,7 @@ PROGRAM i_print_qe
   IMPLICIT NONE
   CALL e_env("i_print_qe")
   CALL i_pq_init()
-  CALL e_init()
+  CALL e_init("ICAT print QE info")
   CALL i_pq_main()
   CALL e_stop('i_print_qe', __DATE__, __TIME__)
 CONTAINS

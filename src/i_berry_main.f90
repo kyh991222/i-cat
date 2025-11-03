@@ -3,7 +3,8 @@ PROGRAM i_berry
   USE constants, ONLY: RYTOEV
   USE mp, ONLY: mp_bcast, mp_sum, mp_barrier
   USE io_global, ONLY: stdout
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
+  USE wavefunctions, ONLY: evc
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, i_print_iks
   USE i_const, ONLY: m_inv, hbar
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
@@ -26,7 +27,7 @@ PROGRAM i_berry
   !> init
   CALL e_env("i_berry")
   CALL i_berry_init()
-  CALL e_init()
+  CALL e_init("ICAT berry curvature")
   CALL i_berry_setup()
   FLUSH (stdout)
 
@@ -53,7 +54,7 @@ PROGRAM i_berry
     !... Ordinary
     IF (lberry) THEN
       current_berry = 1
-      CALL i_berry_calc(v_mat, berry_kc(:, iks), AHC_cE, iks)
+      CALL i_berry_calc(v_mat, berry_kc(:, iks), AHC_cE)
     END IF
 
     !... Spin
@@ -75,7 +76,7 @@ PROGRAM i_berry
         CALL i_observ_G_pol(BC_psi, Anti_mat)
         Anti_mat = Anti_mat/2 !< 1/2{S,v}
 
-        CALL i_berry_calc(Anti_mat, SBC_kc(apol, :, iks), SHC_cE(apol, :, :), iks)
+        CALL i_berry_calc(Anti_mat, SBC_kc(apol, :, iks), SHC_cE(apol, :, :))
       END DO
     END IF
 
@@ -90,7 +91,7 @@ PROGRAM i_berry
           CALL i_observ_n(L_mat(:, :, apol), v_mat(:, :, bpol), Anti_mat(:, :, bpol))
         END DO
         Anti_mat = Anti_mat/2 !< 1/2{L,v}
-        CALL i_berry_calc(Anti_mat, LBC_kc(apol, :, iks), LHC_cE(apol, :, :), iks)
+        CALL i_berry_calc(Anti_mat, LBC_kc(apol, :, iks), LHC_cE(apol, :, :))
       END DO
     END IF
 
@@ -101,7 +102,7 @@ PROGRAM i_berry
     END IF
   END DO
 
-  CALL print_iks(nks, 'i_berry')
+  CALL i_print_iks(nks, 'i_berry')
 
   DEALLOCATE (evc, v_psi, v_mat)
   IF (lspin) THEN
@@ -122,7 +123,7 @@ PROGRAM i_berry
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 CONTAINS
   !
-  SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC_cE, iks)
+  SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC_cE)
     USE i_const, ONLY: zi
     USE e_Ef, ONLY: E_fermi, degauss, &
                     E_cnt, E_ie_Ry, e_get_wg, e_get_fnk
@@ -133,7 +134,6 @@ CONTAINS
     COMPLEX(DP), INTENT(IN)::j_nma(nbnd, nbnd, 3) !< current for operator O
     REAL(DP), INTENT(OUT) :: OBC_kc(3) !< Omega^O_c(k) for operator O
     REAL(DP), INTENT(INOUT) :: OHC_cE(3, E_cnt) !< sigma^O_c(E) for operator O
-    INTEGER, INTENT(IN)::iks
     INTEGER::ibnd, jbnd, ipol, jpol, kpol, ie
     REAL(DP)::et_i, dE, wg_i, wg_j
     COMPLEX(DP)::M_val !< tmp value

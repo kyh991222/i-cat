@@ -19,7 +19,8 @@ END SUBROUTINE i_observ_G
 !> wrapper for each pol
 SUBROUTINE i_observ_G_pol(bpsi, O_mat)
   USE kinds, ONLY: DP
-  USE e_wvfct, ONLY: npwx, npol, nbnd, evc
+  USE wavefunctions, ONLY: evc
+  USE e_wvfct, ONLY: npwx, npol, nbnd
   COMPLEX(DP), INTENT(IN) :: bpsi(npwx*npol, nbnd, 3)
   COMPLEX(DP), INTENT(OUT) :: O_mat(nbnd, nbnd, 3)
   INTEGER::ipol

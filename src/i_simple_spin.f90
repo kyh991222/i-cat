@@ -24,13 +24,14 @@ END SUBROUTINE i_simple_spin_init
 ! ================================================== !
 SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   USE kinds, ONLY: DP
-  USE klist, ONLY: wk, xk
+  USE klist, ONLY: wk, xk, igk_k
   USE lsda_mod, ONLY: current_spin, lsda
   USE uspp, ONLY: okvan, nkb, vkb
   USE uspp_init, ONLY: init_us_2
   USE wvfct, ONLY: et
+  USE wavefunctions, ONLY: evc
   USE e_Ef, ONLY: e_get_wg
-  USE e_wvfct, ONLY: npw, igk_k, evc, nbnd
+  USE e_wvfct, ONLY: npw, nbnd
   USE i_simple_vars, ONLY: lQE, lwrite_hermite, &
                            var_pol, var_nk
   IMPLICIT NONE
