@@ -5,10 +5,10 @@ test: i_print_qe.x
 berry=\
 	i_berry_main.o \
 	i_berry_vars.o
-i_berry.x: $(QE_MODS) e_lib.a i_lib.a $(berry)
+i_berry.x: $(QE_MODS) $(IMEOW_MODS) e_lib.a i_lib.a $(berry)
 	@$(call color_echo, Building i_berry.x...)
 	$(LD) $(LDFLAGS) -o $@ \
-	$(berry) $(LIBS) $(QE_MODS) $(QELIBS)
+	$(berry) $(LIBS) $(IMEOW_MODS) $(QE_MODS) $(QELIBS)
 
 i_pq=i_print_qe.o
 i_print_qe.x: $(QE_MODS) e_lib.a i_lib.a $(i_pq)
@@ -22,7 +22,7 @@ i_simple=\
 	i_simple_oam.o \
 	i_simple_spin.o \
 	i_simple_vel.o
-i_simple.x: $(QE_MODS) e_lib.a i_lib.a $(i_simple)
+i_simple.x: $(QE_MODS) $(IMEOW_MODS) e_lib.a i_lib.a $(i_simple)
 	@$(call color_echo, Building i_simple.x...)
 	$(LD) $(LDFLAGS) -o $@ \
-	$(i_simple) $(LIBS) $(QE_MODS) $(QELIBS)
+	$(i_simple) $(LIBS) $(IMEOW_MODS) $(QE_MODS) $(QELIBS)
