@@ -1,6 +1,6 @@
 MODULE i_simple_vars
   USE kinds, ONLY: DP
-  USE e_const, ONLY: inf_real
+  USE i_const, ONLY: inf_real
   IMPLICIT NONE
   CHARACTER(LEN=80), PRIVATE::calculation = 'none'
   INTEGER::cal_num
@@ -17,7 +17,6 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
-    USE e_const, ONLY: e
     USE e_Ef, ONLY: E_fermi, temperature
     USE e_var, ONLY: eps, eta, lUS
     USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init

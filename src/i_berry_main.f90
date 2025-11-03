@@ -4,7 +4,7 @@ PROGRAM i_berry
   USE mp, ONLY: mp_bcast, mp_sum, mp_barrier
   USE io_global, ONLY: stdout
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, evc
-  USE e_const, ONLY: m_inv, hbar
+  USE i_const, ONLY: m_inv, hbar
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
@@ -115,15 +115,15 @@ PROGRAM i_berry
 
   !> end
   CALL i_berry_fin()
-  CALL i_fin()
+  CALL e_fin()
   CALL i_berry_end_clock()
-  CALL e_fin("i_berry", __DATE__, __TIME__)
+  CALL e_stop("i_berry", __DATE__, __TIME__)
   STOP
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")
 CONTAINS
   !
   SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC_cE, iks)
-    USE e_const, ONLY: zi
+    USE i_const, ONLY: zi
     USE e_Ef, ONLY: E_fermi, degauss, &
                     E_cnt, E_ie_Ry, e_get_wg, e_get_fnk
     USE e_var, ONLY: eps, eta

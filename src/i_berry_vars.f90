@@ -7,7 +7,7 @@
 ! ================================================== !
 MODULE i_berry_vars
   USE kinds, ONLY: DP
-  USE e_const, ONLY: inf_real
+  USE i_const, ONLY: inf_real
   IMPLICIT NONE
   PUBLIC
   !... Anomalous Hall Conductivity
@@ -103,7 +103,7 @@ CONTAINS
     USE io_global, ONLY: stdout
     USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
-    USE e_const, ONLY: m_inv, e, hbar, Siemens_Ry2SI
+    USE i_const, ONLY: m_inv, e1, hbar, Siemens_Ry2SI
     USE e_var, ONLY: eta
     USE e_Ef, ONLY: E_fermi, E_min, E_max, E_cnt
     REAL(DP)::BC_const, BC_conversion
@@ -155,7 +155,7 @@ CONTAINS
       IF (E_cnt /= 0) THEN
         ALLOCATE (SHC_cE(3, 3, E_cnt))
         SHC_cE = 0.0_DP
-        HC_const = -(e/hbar)/omega/nkstot !< SHC=-(~)
+        HC_const = -(e1/hbar)/omega/nkstot !< SHC=-(~)
         HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
                         *Siemens_Ry2SI
         SHC_factor = HC_const*HC_conversion
@@ -172,7 +172,7 @@ CONTAINS
       CALL i_bcnk_init(3)
       ALLOCATE (LHC_cE(3, 3, E_cnt))
       LHC_cE = 0.0_DP
-      HC_const = -(e/hbar)/omega/nkstot !< LHC=-(~)
+      HC_const = -(e1/hbar)/omega/nkstot !< LHC=-(~)
       HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
                       *Siemens_Ry2SI
       LHC_factor = HC_const*HC_conversion

@@ -29,9 +29,9 @@ PROGRAM i_simple
 
   !> end
   CALL i_simple_fin()
-  CALL i_fin()
+  CALL e_fin()
   CALL i_simple_end_clock()
-  CALL e_fin("i_simple", __DATE__, __TIME__)
+  CALL e_stop("i_simple", __DATE__, __TIME__)
   STOP
 
 9999 FORMAT(5X, "k-points: ", I7, " / ", I7, " (Elapsed: ", F10.1, " secs)")

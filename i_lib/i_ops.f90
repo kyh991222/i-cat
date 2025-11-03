@@ -1,7 +1,7 @@
 !> Apply Pauli Matrices to wavefunctions
 SUBROUTINE i_pauli_matrices(psi_, s_psi, apol, iks)
   USE kinds, ONLY: DP
-  USE e_const, ONLY: zi, hbar
+  USE i_const, ONLY: zi, hbar
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
   USE lsda_mod, ONLY: isk
   IMPLICIT NONE
@@ -37,7 +37,7 @@ END SUBROUTINE i_pauli_matrices
 !> Apply Spin operator
 SUBROUTINE i_spsi(psi_, S_psi, apol, iks)
   USE kinds, ONLY: DP
-  USE e_const, ONLY: zi, hbar
+  USE i_const, ONLY: zi, hbar
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
   USE lsda_mod, ONLY: isk
   IMPLICIT NONE
@@ -56,7 +56,7 @@ SUBROUTINE i_Lmat(v_mat1, v_mat2, L_mat, iks)
   USE wvfct, ONLY: et
   USE e_var, ONLY: eps
   USE e_wvfct, ONLY: nbnd
-  USE e_const, ONLY: zi, m_inv
+  USE i_const, ONLY: zi, m_inv
   USE e_var, ONLY: eta
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
@@ -91,7 +91,7 @@ END SUBROUTINE i_Lmat
 SUBROUTINE i_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
-  USE e_const, ONLY: zi
+  USE i_const, ONLY: zi
   USE e_var, ONLY: eps, eta
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
@@ -128,7 +128,7 @@ SUBROUTINE i_Lmat_rHr(Lmat, iks)
   USE cell_base, ONLY: at, alat
   USE ions_base, ONLY: tau, amass, nat, ityp, cdmi, ions_cofmass
   USE wvfct, ONLY: et
-  USE e_const, ONLY: zi
+  USE i_const, ONLY: zi
   USE e_wvfct, ONLY: nbnd, evc, npw, npwx, igk_k, npol, noncolin
   USE uspp, ONLY: nkb
   USE becmod, ONLY: allocate_bec_type, deallocate_bec_type, becp

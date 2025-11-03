@@ -5,7 +5,7 @@ PROGRAM i_print_qe
   CALL i_pq_init()
   CALL e_init()
   CALL i_pq_main()
-  CALL e_fin('i_print_qe', __DATE__, __TIME__)
+  CALL e_stop('i_print_qe', __DATE__, __TIME__)
 CONTAINS
   SUBROUTINE i_pq_init()
     USE mp, ONLY: mp_bcast

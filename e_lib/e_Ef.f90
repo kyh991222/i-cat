@@ -1,6 +1,6 @@
 MODULE e_Ef
   USE kinds, ONLY: DP
-  USE e_const, ONLY: inf_real
+  USE i_const, ONLY: inf_real
   IMPLICIT NONE
   PUBLIC
   REAL(DP)::temperature = 0.0_DP !< temperature in K
