@@ -47,13 +47,13 @@ CONTAINS
     USE mp_images, ONLY: intra_image_comm
     USE io_files, ONLY: prefix_ => prefix, tmp_dir
     USE io_global, ONLY: ionode, ionode_id, qestdin
-    USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
+    USE e_io_input, ONLY: prefix, outdir, &
+                          e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
     USE e_var, ONLY: lUS, eta
     USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
     INTEGER::ios = 0
-    CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
@@ -66,8 +66,7 @@ CONTAINS
     CALL check_namelist_read(ios, qestdin, 'icat_berry')
     CALL e_close_stdin()
     ! bcast
-    CALL mp_bcast(prefix, ionode_id, intra_image_comm)
-    CALL mp_bcast(outdir, ionode_id, intra_image_comm)
+    CALL e_io_bcast(intra_image_comm)
     CALL mp_bcast(eta, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
@@ -92,9 +91,7 @@ CONTAINS
     CALL i_ppsi_init()
 
     ! read file
-    tmp_dir = trimcheck(outdir)
-    prefix_ = TRIM(prefix)
-    CALL i_read_file_qe()
+    CALL e_read_qe()
   END SUBROUTINE i_berry_init
   ! ================================================== !
   SUBROUTINE i_berry_setup()

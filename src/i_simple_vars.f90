@@ -13,10 +13,10 @@ CONTAINS
   SUBROUTINE i_simple_init()
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
-    USE io_files, ONLY: prefix_ => prefix, tmp_dir
     USE io_global, ONLY: ionode, ionode_id, qestdin
-    USE input_parameters, ONLY: prefix, outdir
     USE read_namelists_module, ONLY: check_namelist_read
+    USE e_io_input, ONLY: prefix, outdir, &
+                          e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature
     USE e_var, ONLY: eps, eta, lUS
     USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
@@ -33,8 +33,7 @@ CONTAINS
     CALL check_namelist_read(ios, qestdin, 'icat_simple')
     CALL e_close_stdin()
     ! bcast
-    CALL mp_bcast(prefix, ionode_id, intra_image_comm)
-    CALL mp_bcast(outdir, ionode_id, intra_image_comm)
+    CALL e_io_bcast(intra_image_comm)
     CALL mp_bcast(calculation, ionode_id, intra_image_comm)
     CALL mp_bcast(eps, ionode_id, intra_image_comm)
     CALL mp_bcast(lMix, ionode_id, intra_image_comm)
@@ -73,9 +72,7 @@ CONTAINS
                     "lMix is true, but not implemented.", 1)
     END IF
     ! read file
-    tmp_dir = trimcheck(outdir)
-    prefix_ = TRIM(prefix)
-    CALL i_read_file_qe()
+    CALL e_read_qe()
   END SUBROUTINE i_simple_init
   ! ================================================== !
   SUBROUTINE i_simple_setup()

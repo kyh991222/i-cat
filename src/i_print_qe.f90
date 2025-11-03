@@ -8,12 +8,11 @@ PROGRAM i_print_qe
   CALL e_stop('i_print_qe', __DATE__, __TIME__)
 CONTAINS
   SUBROUTINE i_pq_init()
-    USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
-    USE io_global, ONLY: ionode, ionode_id, qestdin
-    USE io_files, ONLY: prefix_ => prefix, tmp_dir
-    USE input_parameters, ONLY: prefix, outdir
+    USE io_global, ONLY: ionode, qestdin
     USE read_namelists_module, ONLY: check_namelist_read
+    USE e_io_input, ONLY: prefix, outdir, &
+                          e_io_bcast, e_read_qe
     INTEGER::ios = 0
     LOGICAL::wfc_is_collected
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
@@ -24,12 +23,8 @@ CONTAINS
     CALL check_namelist_read(ios, qestdin, 'icat_print_qe')
     CALL e_close_stdin()
     !
-    CALL mp_bcast(prefix, ionode_id, intra_image_comm)
-    CALL mp_bcast(outdir, ionode_id, intra_image_comm)
-    tmp_dir = trimcheck(outdir)
-    prefix_ = TRIM(prefix)
-    !
-    CALL i_read_file_qe()
+    CALL e_io_bcast(intra_image_comm)
+    CALL e_read_qe()
   END SUBROUTINE i_pq_init
   ! ================================================== !
   SUBROUTINE i_pq_main()
