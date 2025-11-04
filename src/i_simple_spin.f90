@@ -46,8 +46,9 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   !
   IF (lQE) THEN
     IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
+    ! TODO: code changes not coresponding to move to imeow.
     IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
-    CALL e_calc_rho_r_k(evc, iks)
+    CALL e_add_rho_r_k(evc, iks)
   ELSE
     DO apol = 1, 3
       IF (lsda .AND. apol /= 3) CYCLE
@@ -100,10 +101,10 @@ SUBROUTINE i_simple_spin_fin()
   !
   !
   IF (lQE) THEN
+    ! TODO: code changes not coresponding to move to imeow.
     CALL mp_sum(becsum, inter_pool_comm)
+    CALL e_sync_rho()
     IF (okvan) CALL deallocate_bec_type(becp)
-    CALL mp_sum(rho%of_r, inter_pool_comm)
-    CALL e_calc_rho_g()
     IF (lsda) THEN
       DO iir = 1, dfftp%nnr
         var_pol(3) = var_pol(3) + rho%of_r(iir, 2)
