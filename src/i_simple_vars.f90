@@ -82,7 +82,7 @@ CONTAINS
     USE uspp, ONLY: okvan
     !
     WRITE (stdout, '(A)') '# Calculation: '//TRIM(calculation)
-    CALL i_setup()
+    CALL c_setup()
     IF (lMix) &
       WRITE (stdout, '(5X, A)') 'lMix is true. Compute (pi_p * pi_NL) contribution.'
     !

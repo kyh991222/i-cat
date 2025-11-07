@@ -1,5 +1,5 @@
 !> C = A-A^H
-SUBROUTINE i_A_AH(m, A_mat, C_mat)
+SUBROUTINE c_A_AH(m, A_mat, C_mat)
   USE kinds, ONLY: DP
   IMPLICIT NONE
   INTEGER, INTENT(IN)::m
@@ -12,8 +12,8 @@ SUBROUTINE i_A_AH(m, A_mat, C_mat)
       C_mat(idx, jdx) = A_mat(idx, jdx) - CONJG(A_mat(jdx, idx))
     END DO
   END DO
-END SUBROUTINE i_A_AH
-SUBROUTINE i_write_Hermite(m, A_mat, iks)
+END SUBROUTINE c_A_AH
+SUBROUTINE c_write_Hermite(m, A_mat, iks)
   USE kinds, ONLY: DP
   USE mp_pools, ONLY: my_pool_id
   USE klist, ONLY: nkstot
@@ -40,7 +40,7 @@ SUBROUTINE i_write_Hermite(m, A_mat, iks)
   END IF
 
   max_diff = (0.0_DP, 0.0_DP)
-  CALL i_A_AH(m, A_mat, C_mat)
+  CALL c_A_AH(m, A_mat, C_mat)
   DO idx = 1, m
     DO jdx = idx, m
       IF (ABS(C_mat(idx, jdx)) > ABS(max_diff)) &
@@ -52,4 +52,4 @@ SUBROUTINE i_write_Hermite(m, A_mat, iks)
   WRITE (iunit, '(I8, 2(1X, E13.5))') &
     global_kpoint_index(nkstot, iks), REAL(max_diff), AIMAG(max_diff)
   CLOSE (iunit)
-END SUBROUTINE i_write_Hermite
+END SUBROUTINE c_write_Hermite

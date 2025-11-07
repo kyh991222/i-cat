@@ -32,15 +32,15 @@ SUBROUTINE i_simple_oam_body()
     CALL i_compute_pmat(p_psi, p_mat1)
     IF (lwrite_hermite) THEN
       ALLOCATE (var_mna(nbnd, nbnd, 3))
-      CALL i_Lmat(p_mat1, p_mat1, var_mna, iks)
-      CALL i_write_Hermite(nbnd, var_mna, iks)
+      CALL c_Lmat(p_mat1, p_mat1, var_mna, iks)
+      CALL c_write_Hermite(nbnd, var_mna, iks)
       DO apol = 1, 3
         DO ibnd = 1, nbnd
           L_mat1(ibnd, apol) = var_mna(ibnd, ibnd, apol)
         END DO
       END DO
     ELSE
-      CALL i_Lmat_diag(p_mat1, p_mat1, L_mat1, iks)
+      CALL c_Lmat_diag(p_mat1, p_mat1, L_mat1, iks)
     END IF
   ELSE
     ALLOCATE (p_mat2(nbnd, nbnd, 3))
@@ -59,8 +59,8 @@ SUBROUTINE i_simple_oam_body()
     CALL i_compute_pmat(p_psi, p_mat2)
 
     okvan = okvan_tmp
-    CALL i_Lmat_diag(p_mat1, p_mat2, L_mat1, iks)
-    CALL i_Lmat_diag(p_mat2, p_mat1, L_mat2, iks)
+    CALL c_Lmat_diag(p_mat1, p_mat2, L_mat1, iks)
+    CALL c_Lmat_diag(p_mat2, p_mat1, L_mat2, iks)
     L_mat1 = L_mat1 + L_mat2
     DEALLOCATE (p_mat2, L_mat2)
   END IF
@@ -83,7 +83,7 @@ SUBROUTINE i_simple_rxp_body(iks)
   REAL(DP)::wg
   COMPLEX(DP)::rxp_mat(nbnd, nbnd, 3)
   !
-  CALL i_rxp_mat(rxp_mat, iks)
+  CALL c_rxp_mat(rxp_mat, iks)
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &
@@ -102,7 +102,7 @@ SUBROUTINE i_simple_rHr_body(iks)
   REAL(DP)::wg
   REAL(DP)::rHr_mat(nbnd, 3)
   !
-  CALL i_Lmat_rHr(rHr_mat, iks)
+  CALL c_Lmat_rHr(rHr_mat, iks)
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &

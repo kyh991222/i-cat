@@ -52,13 +52,13 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   ELSE
     DO apol = 1, 3
       IF (lsda .AND. apol /= 3) CYCLE
-      CALL i_pauli_matrices(evc, O_psi, apol, iks)
+      CALL c_pauli_matrices(evc, O_psi, apol, iks)
 
       IF (lwrite_hermite) THEN
         ALLOCATE (var_mn(nbnd, nbnd))
         var_mn = (0.0_DP, 0.0_DP)
         CALL i_observ_G(evc, O_psi, var_mn)
-        CALL i_write_Hermite(nbnd, var_mn, iks)
+        CALL c_write_Hermite(nbnd, var_mn, iks)
         DO ibnd = 1, nbnd
           O_mat(ibnd) = var_mn(ibnd, ibnd)
         END DO

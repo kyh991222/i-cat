@@ -27,7 +27,7 @@ SUBROUTINE i_simple_vel_body()
   END DO
   IF (lwrite_hermite) THEN
     DO apol = 1, 3
-      CALL i_write_Hermite(nbnd, p_mat(:, :, apol), iks)
+      CALL c_write_Hermite(nbnd, p_mat(:, :, apol), iks)
     END DO
   END IF
 END SUBROUTINE i_simple_vel_body

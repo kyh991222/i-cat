@@ -64,15 +64,15 @@ PROGRAM i_berry
         IF (lsda .AND. apol /= 3) CYCLE
         Anti_mat = (0.0_DP, 0.0_DP)
         ! <u_nk| pS |u_mk>
-        CALL i_spsi(evc, A_psi, apol, iks)
+        CALL c_spsi(evc, A_psi, apol, iks)
         CALL i_compute_ppsi(A_psi, BC_psi, iks)
         BC_psi = BC_psi*m_inv !< v=p/m
         CALL i_observ_G_pol(BC_psi, Anti_mat)
 
         ! <u_nk| Sp |u_mk>
-        CALL i_spsi(v_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
-        CALL i_spsi(v_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
-        CALL i_spsi(v_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
+        CALL c_spsi(v_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
+        CALL c_spsi(v_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
+        CALL c_spsi(v_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
         CALL i_observ_G_pol(BC_psi, Anti_mat)
         Anti_mat = Anti_mat/2 !< 1/2{S,v}
 
@@ -83,7 +83,7 @@ PROGRAM i_berry
     !... Orbital
     IF (lorb) THEN
       current_berry = 3
-      CALL i_Lmat(v_mat, v_mat, L_mat, iks)
+      CALL c_Lmat(v_mat, v_mat, L_mat, iks)
       DO apol = 1, 3
         Anti_mat = (0.0_DP, 0.0_DP)
         DO bpol = 1, 3

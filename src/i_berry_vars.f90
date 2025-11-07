@@ -104,7 +104,7 @@ CONTAINS
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion
     REAL(DP)::area_xy !< cell Area for 2D system
-    CALL i_setup()
+    CALL c_setup()
     IF (l2D) THEN
       WRITE (stdout, '(5X, A)') "2D mode is on."
       spol = 3

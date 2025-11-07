@@ -1,5 +1,5 @@
 !> Apply Pauli Matrices to wavefunctions
-SUBROUTINE i_pauli_matrices(psi_, s_psi, apol, iks)
+SUBROUTINE c_pauli_matrices(psi_, s_psi, apol, iks)
   USE kinds, ONLY: DP
   USE i_const, ONLY: zi, hbar
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
@@ -33,9 +33,9 @@ SUBROUTINE i_pauli_matrices(psi_, s_psi, apol, iks)
   ELSE
     CALL errore("i_spsi", "spinless calculation (nspin=1) is given", 1)
   END IF
-END SUBROUTINE i_pauli_matrices
+END SUBROUTINE c_pauli_matrices
 !> Apply Spin operator
-SUBROUTINE i_spsi(psi_, S_psi, apol, iks)
+SUBROUTINE c_spsi(psi_, S_psi, apol, iks)
   USE kinds, ONLY: DP
   USE i_const, ONLY: zi, hbar
   USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
@@ -45,13 +45,13 @@ SUBROUTINE i_spsi(psi_, S_psi, apol, iks)
   COMPLEX(DP), INTENT(OUT)::S_psi(npwx*npol, nbnd)
   INTEGER, INTENT(IN)::apol
   INTEGER, INTENT(IN)::iks
-  CALL i_pauli_matrices(psi_, S_psi, apol, iks)
+  CALL c_pauli_matrices(psi_, S_psi, apol, iks)
   S_psi = S_psi*(hbar/2) !< S = (hbar/2)sigma
-END SUBROUTINE i_spsi
+END SUBROUTINE c_spsi
 
 !> Apply Orbital Momentum Angular Operator (L) \
 !> L_mn = Im{sum_k (v1_mk x v2_kn) / (dE_mk+dE_nk)}
-SUBROUTINE i_Lmat(v_mat1, v_mat2, L_mat, iks)
+SUBROUTINE c_Lmat(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE e_var, ONLY: eps
@@ -87,8 +87,8 @@ SUBROUTINE i_Lmat(v_mat1, v_mat2, L_mat, iks)
       END DO
     END DO
   END DO
-END SUBROUTINE i_Lmat
-SUBROUTINE i_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
+END SUBROUTINE c_Lmat
+SUBROUTINE c_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE i_const, ONLY: zi
@@ -117,10 +117,10 @@ SUBROUTINE i_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
       END DO
     END DO
   END DO
-END SUBROUTINE i_Lmat_diag
+END SUBROUTINE c_Lmat_diag
 !> (deprecated: invalid value.)
 !> L_nn = Im <r_a u_nk | (E_nk-H) | r_b u_nk>
-SUBROUTINE i_Lmat_rHr(Lmat, iks)
+SUBROUTINE c_Lmat_rHr(Lmat, iks)
   USE kinds, ONLY: DP
   USE fft_types, ONLY: fft_index_to_3d
   USE fft_base, ONLY: dffts
@@ -213,11 +213,11 @@ SUBROUTINE i_Lmat_rHr(Lmat, iks)
     END DO
   END DO
   CALL deallocate_bec_type(becp)
-END SUBROUTINE i_Lmat_rHr
+END SUBROUTINE c_Lmat_rHr
 
 !> L = r x p
 !> Apply L operator with r and p operators
-SUBROUTINE i_rxp_mat(rxp_mat, iks)
+SUBROUTINE c_rxp_mat(rxp_mat, iks)
   USE kinds, ONLY: DP
   USE fft_types, ONLY: fft_index_to_3d
   USE fft_base, ONLY: dffts
@@ -291,8 +291,8 @@ SUBROUTINE i_rxp_mat(rxp_mat, iks)
   END DO
   rxp_mat = (0.0_DP, 0.0_DP)
   CALL i_observ_G_pol(rxp_psi_G, rxp_mat)
-END SUBROUTINE i_rxp_mat
+END SUBROUTINE c_rxp_mat
 
 !> Apply Spin-Lattice Interaction field Operator (Lambda)
-SUBROUTINE i_Lambda_psi()
-END SUBROUTINE i_Lambda_psi
+SUBROUTINE c_Lambda_psi()
+END SUBROUTINE c_Lambda_psi

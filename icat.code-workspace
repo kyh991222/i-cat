@@ -19,8 +19,6 @@
       "../../qe-debug/PW/src/",
       "../../qe-debug/PP/src/",
       "../../qe-debug/dft-d3/",
-      "./e_lib/**",
-      "./i_lib/**",
       "./src/**",
     ],
     "fortran.linter.extraArgs": [
