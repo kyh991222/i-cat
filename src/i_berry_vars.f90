@@ -52,7 +52,7 @@ CONTAINS
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
     USE e_var, ONLY: lUS, eta
-    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_bcast
     INTEGER::ios = 0
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
@@ -76,9 +76,6 @@ CONTAINS
     CALL mp_bcast(lAC, ionode_id, intra_image_comm)
     CALL mp_bcast(l2D, ionode_id, intra_image_comm)
     CALL mp_bcast(lwrite_bcnk, ionode_id, intra_image_comm)
-    CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
-    CALL mp_bcast(lNonlocal, ionode_id, intra_image_comm)
-    CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(lberry, ionode_id, intra_image_comm)
     CALL mp_bcast(lspin, ionode_id, intra_image_comm)
     CALL mp_bcast(lorb, ionode_id, intra_image_comm)
@@ -88,7 +85,7 @@ CONTAINS
       CALL errore('i_berry_init', &
                   'At least one of lberry, lspin, lorb, lSLI must be .TRUE.', &
                   1)
-    CALL i_ppsi_init()
+    CALL i_ppsi_bcast()
 
     ! read file
     CALL e_read_qe()

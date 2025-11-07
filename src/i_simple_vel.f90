@@ -3,10 +3,11 @@ SUBROUTINE i_simple_vel_init()
   IMPLICIT NONE
   var_pol = 0.0D0
 END SUBROUTINE i_simple_vel_init
-SUBROUTINE i_simple_vel_body(iks)
+SUBROUTINE i_simple_vel_body()
   USE kinds, ONLY: DP
   USE wavefunctions, ONLY: evc
   USE uspp, ONLY: okvan
+  USE e_wvfct, ONLY: iks
   USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
   USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npwx, npol, nbnd
@@ -14,11 +15,10 @@ SUBROUTINE i_simple_vel_body(iks)
                            lMix, lwrite_hermite
   IMPLICIT NONE
   LOGICAL::okvan_tmp
-  INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, apol
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_mat(nbnd, nbnd, 3)
-  CALL i_compute_pmat(evc, p_psi, p_mat, iks)
+  CALL i_compute_pmat(p_psi, p_mat)
   DO ibnd = 1, nbnd
     DO apol = 1, 3
       var_pol(apol) = var_pol(apol) + &

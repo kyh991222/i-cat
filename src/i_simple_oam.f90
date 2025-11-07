@@ -7,10 +7,11 @@ SUBROUTINE i_simple_oam_init()
   var_nk = 0.0_DP
 END SUBROUTINE i_simple_oam_init
 ! ================================================== !
-SUBROUTINE i_simple_oam_body(iks)
+SUBROUTINE i_simple_oam_body()
   USE kinds, ONLY: DP
   USE wavefunctions, ONLY: evc
   USE uspp, ONLY: okvan
+  USE e_wvfct, ONLY: iks
   USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
   USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npwx, npol, nbnd
@@ -18,7 +19,6 @@ SUBROUTINE i_simple_oam_body(iks)
                            lMix, lwrite_hermite
   IMPLICIT NONE
   LOGICAL::okvan_tmp
-  INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, apol
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_mat1(nbnd, nbnd, 3)
@@ -29,7 +29,7 @@ SUBROUTINE i_simple_oam_body(iks)
   REAL(DP)::wg
   !
   IF (.NOT. lmix) THEN
-    CALL i_compute_pmat(evc, p_psi, p_mat1, iks)
+    CALL i_compute_pmat(p_psi, p_mat1)
     IF (lwrite_hermite) THEN
       ALLOCATE (var_mna(nbnd, nbnd, 3))
       CALL i_Lmat(p_mat1, p_mat1, var_mna, iks)
@@ -51,12 +51,12 @@ SUBROUTINE i_simple_oam_body(iks)
     lMomentum = .FALSE.
     lNonlocal = .TRUE.
     okvan_tmp = okvan
-    CALL i_compute_pmat(evc, p_psi, p_mat1, iks)
+    CALL i_compute_pmat(p_psi, p_mat1)
     ! k+G
     lMomentum = .TRUE.
     lNonlocal = .FALSE.
     okvan = .FALSE.
-    CALL i_compute_pmat(evc, p_psi, p_mat2, iks)
+    CALL i_compute_pmat(p_psi, p_mat2)
 
     okvan = okvan_tmp
     CALL i_Lmat_diag(p_mat1, p_mat2, L_mat1, iks)

@@ -19,7 +19,7 @@ CONTAINS
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature
     USE e_var, ONLY: eps, eta, lUS
-    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_init
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_bcast
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_simple/ prefix, outdir, &
@@ -62,7 +62,7 @@ CONTAINS
       CALL errore("i_simple_init", "input calculation('" &
                   //TRIM(calculation)//"') is not proper.", 1)
     END SELECT
-    CALL i_ppsi_init()
+    CALL i_ppsi_bcast()
     IF (lMix) THEN
       IF (.NOT. (lMomentum .AND. lNonlocal)) &
         CALL errore("i_simple_init", &
