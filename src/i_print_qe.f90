@@ -12,16 +12,17 @@ CONTAINS
     USE io_global, ONLY: ionode, qestdin
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_io_input, ONLY: prefix, outdir, &
+                          e_open_input, e_close_input, &
                           e_io_bcast, e_read_qe
     INTEGER::ios = 0
     LOGICAL::wfc_is_collected
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_print_qe/ prefix, outdir
     !
-    CALL e_open_stdin()
+    CALL e_open_input()
     IF (ionode) READ (qestdin, icat_print_qe, IOSTAT=ios)
     CALL check_namelist_read(ios, qestdin, 'icat_print_qe')
-    CALL e_close_stdin()
+    CALL e_close_input()
     !
     CALL e_io_bcast(intra_image_comm)
     CALL e_read_qe()

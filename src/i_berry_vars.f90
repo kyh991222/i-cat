@@ -49,10 +49,11 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_io_input, ONLY: prefix, outdir, &
+                          e_open_input, e_close_input, &
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
-    USE e_var, ONLY: lUS, eta
-    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_bcast
+    USE e_var, ONLY: eta
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
     INTEGER::ios = 0
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
       E_fermi, & !< Berry curvature
@@ -61,10 +62,10 @@ CONTAINS
       lwrite_bcnk, lAC, &
       lberry, lspin, lorb, lSLI !< etc.
     ! read
-    CALL e_open_stdin()
+    CALL e_open_input()
     IF (ionode) READ (qestdin, icat_berry, IOSTAT=ios)
     CALL check_namelist_read(ios, qestdin, 'icat_berry')
-    CALL e_close_stdin()
+    CALL e_close_input()
     ! bcast
     CALL e_io_bcast(intra_image_comm)
     CALL mp_bcast(eta, ionode_id, intra_image_comm)

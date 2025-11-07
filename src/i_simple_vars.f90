@@ -16,10 +16,11 @@ CONTAINS
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_io_input, ONLY: prefix, outdir, &
+                          e_open_input, e_close_input, &
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature
-    USE e_var, ONLY: eps, eta, lUS
-    USE i_ppsi, ONLY: lMomentum, lNonlocal, i_ppsi_bcast
+    USE e_var, ONLY: eps, eta
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_simple/ prefix, outdir, &
@@ -28,10 +29,10 @@ CONTAINS
       lMomentum, lNonlocal, lUS, & !< ppsi
       E_fermi, temperature
     ! read
-    CALL e_open_stdin()
+    CALL e_open_input()
     IF (ionode) READ (qestdin, icat_simple, IOSTAT=ios)
     CALL check_namelist_read(ios, qestdin, 'icat_simple')
-    CALL e_close_stdin()
+    CALL e_close_input()
     ! bcast
     CALL e_io_bcast(intra_image_comm)
     CALL mp_bcast(calculation, ionode_id, intra_image_comm)

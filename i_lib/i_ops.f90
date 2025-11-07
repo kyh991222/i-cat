@@ -118,7 +118,7 @@ SUBROUTINE i_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
     END DO
   END DO
 END SUBROUTINE i_Lmat_diag
-!> (deprecated)
+!> (deprecated: invalid value.)
 !> L_nn = Im <r_a u_nk | (E_nk-H) | r_b u_nk>
 SUBROUTINE i_Lmat_rHr(Lmat, iks)
   USE kinds, ONLY: DP
