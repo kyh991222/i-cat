@@ -5,16 +5,13 @@ SUBROUTINE i_simple_vel_init()
 END SUBROUTINE i_simple_vel_init
 SUBROUTINE i_simple_vel_body()
   USE kinds, ONLY: DP
-  USE wavefunctions, ONLY: evc
-  USE uspp, ONLY: okvan
   USE e_wvfct, ONLY: iks
-  USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
   USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npwx, npol, nbnd
-  USE i_simple_vars, ONLY: var_nk, var_pol, &
+  USE i_simple_vars, ONLY: var_pol, &
                            lMix, lwrite_hermite
+  USE i_ppsi, ONLY: i_compute_pmat
   IMPLICIT NONE
-  LOGICAL::okvan_tmp
   INTEGER::ibnd, apol
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_mat(nbnd, nbnd, 3)

@@ -9,7 +9,6 @@ END SUBROUTINE i_simple_oam_init
 ! ================================================== !
 SUBROUTINE i_simple_oam_body()
   USE kinds, ONLY: DP
-  USE wavefunctions, ONLY: evc
   USE uspp, ONLY: okvan
   USE e_wvfct, ONLY: iks
   USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat

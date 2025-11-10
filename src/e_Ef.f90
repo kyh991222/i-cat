@@ -55,7 +55,7 @@ CONTAINS
       END IF
       E_ie_Ry = E_ie/RYTOEV + E_fermi
     END IF
-7523 FORMAT(5X, "Fermi Energy (eV): ", F10.4, " ", A/)
+7523 FORMAT(5X, "Fermi Energy (eV): ", F10.4, " ", A)
   END SUBROUTINE e_Ef_setup
   ! ================================================== !
   SUBROUTINE e_calc_Ef()

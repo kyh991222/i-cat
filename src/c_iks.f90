@@ -1,4 +1,4 @@
-SUBROUTINE iks_start(code)
+SUBROUTINE c_iks_start(code)
   USE e_wvfct, ONLY: iks, e_iks_start, &
                      i_print_iks, e_get_evc
   IMPLICIT NONE
@@ -7,4 +7,4 @@ SUBROUTINE iks_start(code)
   IF (MOD(iks, 25) == 1) CALL i_print_iks(iks - 1, code)
   !
   CALL e_get_evc()
-END SUBROUTINE iks_start
+END SUBROUTINE c_iks_start

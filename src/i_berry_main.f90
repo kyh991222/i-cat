@@ -1,10 +1,11 @@
 PROGRAM i_berry
   USE kinds, ONLY: DP
   USE constants, ONLY: RYTOEV
-  USE mp, ONLY: mp_bcast, mp_sum, mp_barrier
+  USE mp, ONLY: mp_sum
+  USE mp_global, ONLY: intra_bgrp_comm
   USE io_global, ONLY: stdout
   USE wavefunctions, ONLY: evc
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, i_print_iks
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, iks, i_print_iks
   USE i_const, ONLY: m_inv, hbar
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
@@ -16,7 +17,7 @@ PROGRAM i_berry
                           lSLI, RBC_kc, RHC_cE
   USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
-  INTEGER:: iks, bpol
+  INTEGER:: bpol
   COMPLEX(DP), ALLOCATABLE::v_psi(:, :, :) !< (G,n,a) v_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::v_mat(:, :, :) !< (n,m,a) <nk|v_a|mk>
   COMPLEX(DP), ALLOCATABLE::A_psi(:, :) !< (G,n) A_a|c_nk(G)> (A=S,L,Lambda)
@@ -46,7 +47,7 @@ PROGRAM i_berry
   END IF
 
   DO iks = 1, nks
-    CALL iks_start(iks, 'i_berry')
+    CALL c_iks_start('i_berry')
     CALL i_compute_pmat(v_psi, v_mat)
     v_psi = v_psi*m_inv !< v=p/m
     v_mat = v_mat*m_inv !< v=p/m
@@ -75,6 +76,7 @@ PROGRAM i_berry
         CALL c_spsi(v_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
         CALL i_observ_G_pol(BC_psi, Anti_mat)
         Anti_mat = Anti_mat/2 !< 1/2{S,v}
+        CALL mp_sum(Anti_mat, intra_bgrp_comm)
 
         CALL i_berry_calc(Anti_mat, SBC_kc(apol, :, iks), SHC_cE(apol, :, :))
       END DO
@@ -125,9 +127,8 @@ CONTAINS
   !
   SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC_cE)
     USE i_const, ONLY: zi
-    USE e_Ef, ONLY: E_fermi, degauss, &
-                    E_cnt, E_ie_Ry, e_get_wg, e_get_fnk
-    USE e_var, ONLY: eps, eta
+    USE e_Ef, ONLY: E_cnt, e_get_wg, e_get_fnk
+    USE c_var, ONLY: eps, eta
     USE i_berry_vars, ONLY: spol, i_bcnk_write, lAC
     USE wvfct, ONLY: et
     ! "O": Operator

@@ -37,9 +37,8 @@ END SUBROUTINE c_pauli_matrices
 !> Apply Spin operator
 SUBROUTINE c_spsi(psi_, S_psi, apol, iks)
   USE kinds, ONLY: DP
-  USE i_const, ONLY: zi, hbar
-  USE e_wvfct, ONLY: npwx, npol, nbnd, lsda, noncolin
-  USE lsda_mod, ONLY: isk
+  USE i_const, ONLY: hbar
+  USE e_wvfct, ONLY: npwx, npol, nbnd
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::psi_(npwx*npol, nbnd)
   COMPLEX(DP), INTENT(OUT)::S_psi(npwx*npol, nbnd)
@@ -54,10 +53,9 @@ END SUBROUTINE c_spsi
 SUBROUTINE c_Lmat(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
-  USE e_var, ONLY: eps
-  USE e_wvfct, ONLY: nbnd
   USE i_const, ONLY: zi, m_inv
-  USE e_var, ONLY: eta
+  USE c_var, ONLY: eps, eta
+  USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
   COMPLEX(DP), INTENT(IN)::v_mat2(nbnd, nbnd, 3)
@@ -92,7 +90,7 @@ SUBROUTINE c_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE i_const, ONLY: zi
-  USE e_var, ONLY: eps, eta
+  USE c_var, ONLY: eps, eta
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
@@ -219,6 +217,8 @@ END SUBROUTINE c_Lmat_rHr
 !> Apply L operator with r and p operators
 SUBROUTINE c_rxp_mat(rxp_mat, iks)
   USE kinds, ONLY: DP
+  USE mp, ONLY: mp_sum
+  USE mp_global, ONLY: intra_bgrp_comm
   USE fft_types, ONLY: fft_index_to_3d
   USE fft_base, ONLY: dffts
   USE fft_wave, ONLY: wave_g2r, wave_r2g
@@ -291,6 +291,7 @@ SUBROUTINE c_rxp_mat(rxp_mat, iks)
   END DO
   rxp_mat = (0.0_DP, 0.0_DP)
   CALL i_observ_G_pol(rxp_psi_G, rxp_mat)
+  CALL mp_sum(rxp_mat, intra_bgrp_comm)
 END SUBROUTINE c_rxp_mat
 
 !> Apply Spin-Lattice Interaction field Operator (Lambda)

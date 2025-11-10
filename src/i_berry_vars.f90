@@ -45,14 +45,13 @@ CONTAINS
   SUBROUTINE i_berry_init()
     USE mp, ONLY: mp_bcast
     USE mp_images, ONLY: intra_image_comm
-    USE io_files, ONLY: prefix_ => prefix, tmp_dir
     USE io_global, ONLY: ionode, ionode_id, qestdin
     USE read_namelists_module, ONLY: check_namelist_read
     USE e_io_input, ONLY: prefix, outdir, &
                           e_open_input, e_close_input, &
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
-    USE e_var, ONLY: eta
+    USE c_var, ONLY: eta
     USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
     INTEGER::ios = 0
     NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
@@ -99,8 +98,8 @@ CONTAINS
     USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
     USE i_const, ONLY: m_inv, e1, hbar, Siemens_Ry2SI
-    USE e_var, ONLY: eta
-    USE e_Ef, ONLY: E_fermi, E_min, E_max, E_cnt
+    USE c_var, ONLY: eta
+    USE e_Ef, ONLY: E_cnt
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion
     REAL(DP)::area_xy !< cell Area for 2D system

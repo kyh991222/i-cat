@@ -1,11 +1,10 @@
 PROGRAM i_simple
   USE kinds, ONLY: DP
   USE io_files, ONLY: stdout
-  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, i_print_iks
+  USE e_wvfct, ONLY: nbnd, nks, npwx, npol, iks, i_print_iks
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock
   IMPLICIT NONE
-  INTEGER::iks
   COMPLEX(DP), ALLOCATABLE::O_psi(:, :) !< (G,n) O_a|c_nk(G)> (O: Operator)
   COMPLEX(DP), ALLOCATABLE::O_mat(:) !< (n,m) <nk|O_a|mk>
 
@@ -20,7 +19,7 @@ PROGRAM i_simple
   CALL i_simple_calc_init()
 
   DO iks = 1, nks
-    CALL iks_start(iks, 'i_simple')
+    CALL c_iks_start(iks, 'i_simple')
     CALL i_simple_calc_body()
   END DO
 
@@ -39,12 +38,12 @@ CONTAINS
   SUBROUTINE i_simple_calc_init()
     USE i_simple_vars, ONLY: cal_num
     IMPLICIT NONE
-    ALLOCATE (O_psi(npwx*npol, nbnd))
-    ALLOCATE (O_mat(nbnd))
     SELECT CASE (cal_num)
     CASE (0) !velocity
       CALL i_simple_vel_init()
     CASE (1) ! spin
+      ALLOCATE (O_psi(npwx*npol, nbnd))
+      ALLOCATE (O_mat(nbnd))
       CALL i_simple_spin_init()
     CASE (2) ! OAM
       CALL i_simple_oam_init()

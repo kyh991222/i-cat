@@ -19,7 +19,7 @@ CONTAINS
                           e_open_input, e_close_input, &
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature
-    USE e_var, ONLY: eps, eta
+    USE c_var, ONLY: eps, eta
     USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
@@ -40,10 +40,6 @@ CONTAINS
     CALL mp_bcast(lMix, ionode_id, intra_image_comm)
     CALL mp_bcast(lwrite_hermite, ionode_id, intra_image_comm)
     CALL mp_bcast(lQE, ionode_id, intra_image_comm)
-    CALL mp_bcast(lUS, ionode_id, intra_image_comm)
-    CALL mp_bcast(lMomentum, ionode_id, intra_image_comm)
-    CALL mp_bcast(lNonlocal, ionode_id, intra_image_comm)
-    CALL mp_bcast(lUS, ionode_id, intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     ! check
@@ -79,7 +75,6 @@ CONTAINS
   SUBROUTINE i_simple_setup()
     USE constants, ONLY: RYTOEV, K_BOLTZMANN_RY
     USE io_global, ONLY: stdout
-    USE uspp, ONLY: okvan
     !
     WRITE (stdout, '(A)') '# Calculation: '//TRIM(calculation)
     CALL c_setup()

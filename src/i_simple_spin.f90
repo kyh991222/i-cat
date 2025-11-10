@@ -24,11 +24,10 @@ END SUBROUTINE i_simple_spin_init
 ! ================================================== !
 SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   USE kinds, ONLY: DP
-  USE klist, ONLY: wk, xk, igk_k
+  USE klist, ONLY: xk, igk_k
   USE lsda_mod, ONLY: current_spin, lsda
   USE uspp, ONLY: okvan, nkb, vkb
   USE uspp_init, ONLY: init_us_2
-  USE wvfct, ONLY: et
   USE wavefunctions, ONLY: evc
   USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npw, nbnd
@@ -40,7 +39,6 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   COMPLEX(DP), ALLOCATABLE::var_mn(:, :)
   INTEGER, INTENT(IN)::iks
   INTEGER::apol, ibnd
-  COMPLEX(DP)::max_diff
   REAL(DP)::wg
   !
   !
@@ -48,7 +46,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
     IF (nkb > 0) CALL init_us_2(npw, igk_k(1, iks), xk(1, iks), vkb)
     ! TODO: code changes not coresponding to move to imeow.
     IF (okvan) CALL sum_bec(iks, current_spin, 1, nbnd, nbnd)
-    CALL e_add_rho_r_k(evc, iks)
+    CALL e_add_rho_r_k(evc)
   ELSE
     DO apol = 1, 3
       IF (lsda .AND. apol /= 3) CYCLE
@@ -120,6 +118,7 @@ SUBROUTINE i_simple_spin_fin()
     CALL mp_sum(var_pol, intra_bgrp_comm)
   ELSE
     CALL mp_sum(var_pol, inter_pool_comm)
+    CALL mp_sum(var_pol, intra_bgrp_comm)
     CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
 
     IF (.NOT. lsda) THEN
