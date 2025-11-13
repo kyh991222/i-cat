@@ -1,23 +1,28 @@
-PRJDIR=../
-TOPDIR=$(PRJDIR)/../
-SRCDIR=$(PRJDIR)/src
-include $(PRJDIR)/mods.mk
-
-VPATH=\
-	$(SRCDIR)
-
-SRC_EXT := f90
-define get_objs
-	$(foreach ext,$(SRC_EXT),$(patsubst %.f90,%.o,$(notdir $(wildcard ${1}/*.$(ext)))))
-endef
+# Sources
+VPATH=../src/
+ICAT_OBJS=\
+	$(call get_objs, ../src/e_) \
+	$(call get_objs, ../src/c_)
 
 default: all
 all: build
 
-include prog.mk
+ICAT_PATH=$(shell realpath --relative-to=$(TOPDIR)/bin $(shell pwd))
+install:
+	- ( cd $(TOPDIR)/bin; \
+	for exe in $$(find $(ICAT_PATH) -name "*.x"); do \
+		ln -fs $$exe; \
+	done \
+	)
 
 clean:
-	- /bin/rm -f *depend.mk
+	- ( cd $(TOPDIR)/bin; \
+	for exe in $(shell find -name "*.x");do \
+		/bin/rm -f $$exe; \
+	done \
+	)
 	- /bin/rm -f *.x *.o *.a *.mod
 
+include ../mods.mk
+include prog.mk
 include depend.mk

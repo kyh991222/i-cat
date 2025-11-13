@@ -1,40 +1,15 @@
-define color_echo
-	@echo -e "${KGRN}$(1)${KNRM}"
-endef
+# I-MEOW path
+imeow=../i-meow/
+IMEOW_PATH=$(abspath $(dir $(filter %mods.mk,$(MAKEFILE_LIST)))/$(imeow))
 
-include $(TOPDIR)/make.inc
+# I-MEOW module
+include $(IMEOW_PATH)/setting.mk
+IMEOW_FLAGS=$(MOD_FLAG)$(IMEOW_PATH)/build
+IMEOW_MOD=$(IMEOW_PATH)/build/imeow.a
+MODFLAGS+=$(IMEOW_FLAGS)
 
-DFLAGS+=
-FFLAGS+=
-# FFLAGS=$(FFLAGS_NOOPT) \
-# 	-warn alignments -warn unused -warn usage \
-# 	-check all -warn error
-
-LDFLAGS+=
-
-imeow_path=$(TOPDIR)/imeow/
-IMEOW_FLAGS= \
-	$(MOD_FLAG)$(imeow_path)/build
-
-IMEOW_MOD=\
-	$(imeow_path)/build/imeow.a
-
-# Quantum ESPRESSO libraries
-MODFLAGS= \
-	$(BASEMOD_FLAGS) \
-	$(MOD_FLAG)$(TOPDIR)/PW/src \
-	$(MOD_FLAG)$(TOPDIR)/dft-d3 \
-	$(IMEOW_FLAGS)
-QE_MODS=\
-	$(TOPDIR)/PP/src/libpp.a \
-	$(TOPDIR)/PW/src/libpw.a \
-	$(TOPDIR)/KS_Solvers/libks_solvers.a \
-	$(TOPDIR)/dft-d3/libdftd3qe.a \
-	$(BASEMODS)
-QE_DEPS= pwlibs
-
-remove_flag = $(subst $(MOD_FLAG),,$(1))
-mod_paths = $(wildcard $(call remove_flag,$(1))/*.mod)
-mod_files = $(notdir $(call mod_paths,$(1)))
-mod_names = $(patsubst %.mod, %, $(call mod_files,$(1)))
-except_mods := $(foreach flag,$(MODFLAGS), $(call mod_names,$(flag)))
+# I-MEOW build
+# Enforce rebuild of I-MEOW using FORCE dependency
+$(IMEOW_MOD): FORCE
+	- ( cd $(IMEOW_PATH); $(MAKE) )
+FORCE:

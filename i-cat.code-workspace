@@ -19,6 +19,7 @@
       "../../qe-debug/PW/src/",
       "../../qe-debug/PP/src/",
       "../../qe-debug/dft-d3/",
+      "../i-meow/src/**",
       "./src/**",
     ],
     "fortran.linter.extraArgs": [
@@ -51,6 +52,7 @@
       "${workspaceFolder}/../PW/src/",
       "${workspaceFolder}/../PP/src/",
       "${workspaceFolder}/../dft-d3/",
+      "${workspaceFolder}/../i-meow/src/",
       "${workspaceFolder}/build/",
     ],
   }
