@@ -52,7 +52,7 @@
       "${workspaceFolder}/../PW/src/",
       "${workspaceFolder}/../PP/src/",
       "${workspaceFolder}/../dft-d3/",
-      "${workspaceFolder}/../i-meow/src/",
+      "${workspaceFolder}/../i-meow/build/",
       "${workspaceFolder}/build/",
     ],
   }
