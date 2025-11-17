@@ -19,7 +19,10 @@ install:
 	@$(call build)
 
 depend:
-	- (makedepf90 src/*.f90 -b='' -nosrc >build/depend.mk)
+	- ( cd build; \
+	if command -v makedepf90 >/dev/null 2>&1; then \
+	  makedepf90 ../src/*.f90 -nosrc -b='' >depend.mk ; \
+	fi )
 
 qedeps:
 	@$(call build)
