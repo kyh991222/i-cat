@@ -69,7 +69,7 @@ CONTAINS
                     "lMix is true, but not implemented.", 1)
     END IF
     ! read file
-    CALL e_read_qe()
+    CALL e_read_qe(0)
   END SUBROUTINE i_simple_init
   ! ================================================== !
   SUBROUTINE i_simple_setup()

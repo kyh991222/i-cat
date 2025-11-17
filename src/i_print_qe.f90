@@ -25,7 +25,7 @@ CONTAINS
     CALL e_close_input()
     !
     CALL e_io_bcast(intra_image_comm)
-    CALL e_read_qe()
+    CALL e_read_qe(0)
   END SUBROUTINE i_pq_init
   ! ================================================== !
   SUBROUTINE i_pq_main()

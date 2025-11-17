@@ -88,7 +88,7 @@ CONTAINS
     CALL i_ppsi_bcast()
 
     ! read file
-    CALL e_read_qe()
+    CALL e_read_qe(0)
   END SUBROUTINE i_berry_init
   ! ================================================== !
   SUBROUTINE i_berry_setup()
