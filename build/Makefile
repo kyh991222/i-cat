@@ -16,7 +16,7 @@ install:
 	)
 
 clean:
-	- ( cd $(TOPDIR)/bin; \
+	- ( cd $(TOPDIR)/bin && \
 	for exe in $(shell find -name "*.x");do \
 		/bin/rm -f $$exe; \
 	done \

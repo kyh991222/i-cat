@@ -11,5 +11,5 @@ MODFLAGS+=$(IMEOW_FLAGS)
 # I-MEOW build
 # Enforce rebuild of I-MEOW using FORCE dependency
 $(IMEOW_MOD): FORCE
-	- ( cd $(IMEOW_PATH); $(MAKE) )
+	( cd $(IMEOW_PATH) && $(MAKE) )
 FORCE:
