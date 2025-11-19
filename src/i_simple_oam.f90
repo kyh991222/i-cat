@@ -119,12 +119,14 @@ SUBROUTINE i_simple_oam_fin()
   USE klist, ONLY: nkstot
   USE io_files, ONLY: ionode
   USE lsda_mod, ONLY: isk
+  USE i_const, ONLY: hbar
   USE e_wvfct, ONLY: nbnd, nks, lsda
   USE i_simple_vars, ONLY: var_nk, var_pol
   IMPLICIT NONE
   INTEGER::ibnd, iks, ikup, ikdw, idx
   INTEGER, PARAMETER::iunit1 = 152, iunit2 = 153
   REAL(DP)::oam(nbnd, nkstot)
+  REAL(DP)::conversion_factor = 2.0_DP/hbar
   !
   CALL mp_sum(var_pol, inter_pool_comm)
   CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
@@ -139,7 +141,8 @@ SUBROUTINE i_simple_oam_fin()
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd
       DO iks = 1, nkstot
-        WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, oam(ibnd, iks)
+        WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, &
+          oam(ibnd, iks)*conversion_factor
       END DO
     END DO
     CLOSE (iunit1)
@@ -157,10 +160,12 @@ SUBROUTINE i_simple_oam_fin()
       DO iks = 1, nkstot
         IF (isk(iks) == 1) THEN
           ikup = ikup + 1
-          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, oam(ibnd, iks)
+          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, &
+            oam(ibnd, iks)*conversion_factor
         ELSE
           ikdw = ikdw + 1
-          WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, oam(ibnd, iks)
+          WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, &
+            oam(ibnd, iks)*conversion_factor
         END IF
       END DO
     END DO
@@ -168,5 +173,6 @@ SUBROUTINE i_simple_oam_fin()
     CLOSE (iunit2)
     DEALLOCATE (var_nk)
   END IF
-  WRITE (stdout, '(5X, A, 3F15.6)') 'Simple OAM:', (var_pol(idx), idx=1, 3)
+  WRITE (stdout, '(5X, A, 3F15.6)') 'Simple OAM:', &
+    (var_pol(idx)*conversion_factor, idx=1, 3)
 END SUBROUTINE i_simple_oam_fin
