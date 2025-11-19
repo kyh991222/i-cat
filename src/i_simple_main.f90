@@ -19,7 +19,7 @@ PROGRAM i_simple
   CALL i_simple_calc_init()
 
   DO iks = 1, nks
-    CALL c_iks_start(iks, 'i_simple')
+    CALL c_iks_start('i_simple')
     CALL i_simple_calc_body()
   END DO
 
@@ -60,15 +60,15 @@ CONTAINS
     IMPLICIT NONE
     SELECT CASE (cal_num)
     CASE (0) !velocity
-      CALL i_simple_vel_body(iks)
+      CALL i_simple_vel_body()
     CASE (1) ! spin
-      CALL i_simple_spin_body(O_psi, O_mat, iks)
+      CALL i_simple_spin_body(O_psi, O_mat)
     CASE (2) ! OAM
-      CALL i_simple_oam_body(iks)
+      CALL i_simple_oam_body()
     CASE (3) ! rxp
-      CALL i_simple_rxp_body(iks)
+      CALL i_simple_rxp_body()
     CASE (4) !rHr
-      CALL i_simple_rHr_body(iks)
+      CALL i_simple_rHr_body()
     END SELECT
   END SUBROUTINE i_simple_calc_body
 ! ================================================== !

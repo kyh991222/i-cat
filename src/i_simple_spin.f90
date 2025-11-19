@@ -22,22 +22,22 @@ SUBROUTINE i_simple_spin_init()
   END IF
 END SUBROUTINE i_simple_spin_init
 ! ================================================== !
-SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
+SUBROUTINE i_simple_spin_body(O_psi, O_mat)
   USE kinds, ONLY: DP
   USE klist, ONLY: xk, igk_k
   USE lsda_mod, ONLY: current_spin, lsda
   USE uspp, ONLY: okvan, nkb, vkb
   USE uspp_init, ONLY: init_us_2
   USE wavefunctions, ONLY: evc
+  USE e_wvfct, ONLY: npw, nbnd, iks
   USE e_Ef, ONLY: e_get_wg
-  USE e_wvfct, ONLY: npw, nbnd
+  USE i_angular, ONLY: i_Pauli
   USE i_simple_vars, ONLY: lQE, lwrite_hermite, &
                            var_pol, var_nk
   IMPLICIT NONE
   COMPLEX(DP), INTENT(OUT)::O_psi(npw, nbnd)
   COMPLEX(DP), INTENT(OUT)::O_mat(nbnd)
   COMPLEX(DP), ALLOCATABLE::var_mn(:, :)
-  INTEGER, INTENT(IN)::iks
   INTEGER::apol, ibnd
   REAL(DP)::wg
   !
@@ -48,13 +48,13 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat, iks)
   ELSE
     DO apol = 1, 3
       IF (lsda .AND. apol /= 3) CYCLE
-      CALL c_pauli_matrices(evc, O_psi, apol, iks)
+      CALL i_Pauli(evc, O_psi, apol)
 
       IF (lwrite_hermite) THEN
         ALLOCATE (var_mn(nbnd, nbnd))
         var_mn = (0.0_DP, 0.0_DP)
         CALL i_observ_G(evc, O_psi, var_mn)
-        CALL c_write_Hermite(nbnd, var_mn, iks)
+        CALL c_write_Hermite(nbnd, var_mn)
         DO ibnd = 1, nbnd
           O_mat(ibnd) = var_mn(ibnd, ibnd)
         END DO

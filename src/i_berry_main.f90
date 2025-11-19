@@ -8,6 +8,7 @@ PROGRAM i_berry
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, iks, i_print_iks
   USE i_const, ONLY: m_inv, hbar
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
+  USE i_angular, ONLY: i_Spin, i_L_mod
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
                           apol, current_berry, &
@@ -65,15 +66,17 @@ PROGRAM i_berry
         IF (lsda .AND. apol /= 3) CYCLE
         Anti_mat = (0.0_DP, 0.0_DP)
         ! <u_nk| pS |u_mk>
-        CALL c_spsi(evc, A_psi, apol, iks)
-        CALL i_compute_ppsi(A_psi, BC_psi, iks)
+        CALL i_Spin(evc, A_psi, apol)
+        DO bpol = 1, 3
+          CALL i_compute_ppsi(A_psi, BC_psi(:, :, bpol), bpol)
+        END DO
         BC_psi = BC_psi*m_inv !< v=p/m
         CALL i_observ_G_pol(BC_psi, Anti_mat)
 
         ! <u_nk| Sp |u_mk>
-        CALL c_spsi(v_psi(:, :, 1), BC_psi(:, :, 1), apol, iks)
-        CALL c_spsi(v_psi(:, :, 2), BC_psi(:, :, 2), apol, iks)
-        CALL c_spsi(v_psi(:, :, 3), BC_psi(:, :, 3), apol, iks)
+        CALL i_Spin(v_psi(:, :, 1), BC_psi(:, :, 1), apol)
+        CALL i_Spin(v_psi(:, :, 2), BC_psi(:, :, 2), apol)
+        CALL i_Spin(v_psi(:, :, 3), BC_psi(:, :, 3), apol)
         CALL i_observ_G_pol(BC_psi, Anti_mat)
         Anti_mat = Anti_mat/2 !< 1/2{S,v}
         CALL mp_sum(Anti_mat, intra_bgrp_comm)
@@ -85,7 +88,7 @@ PROGRAM i_berry
     !... Orbital
     IF (lorb) THEN
       current_berry = 3
-      CALL c_Lmat(v_mat, v_mat, L_mat, iks)
+      CALL i_L_mod(v_mat, v_mat, L_mat)
       DO apol = 1, 3
         Anti_mat = (0.0_DP, 0.0_DP)
         DO bpol = 1, 3

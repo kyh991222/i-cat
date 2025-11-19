@@ -10,10 +10,10 @@ END SUBROUTINE i_simple_oam_init
 SUBROUTINE i_simple_oam_body()
   USE kinds, ONLY: DP
   USE uspp, ONLY: okvan
-  USE e_wvfct, ONLY: iks
-  USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
+  USE e_wvfct, ONLY: npwx, npol, nbnd, iks
   USE e_Ef, ONLY: e_get_wg
-  USE e_wvfct, ONLY: npwx, npol, nbnd
+  USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
+  USE i_angular, ONLY: i_L_mod, i_L_mod_diag
   USE i_simple_vars, ONLY: var_nk, var_pol, &
                            lMix, lwrite_hermite
   IMPLICIT NONE
@@ -31,15 +31,15 @@ SUBROUTINE i_simple_oam_body()
     CALL i_compute_pmat(p_psi, p_mat1)
     IF (lwrite_hermite) THEN
       ALLOCATE (var_mna(nbnd, nbnd, 3))
-      CALL c_Lmat(p_mat1, p_mat1, var_mna, iks)
-      CALL c_write_Hermite(nbnd, var_mna, iks)
+      CALL i_L_mod(p_mat1, p_mat1, var_mna)
+      CALL c_write_Hermite(nbnd, var_mna)
       DO apol = 1, 3
         DO ibnd = 1, nbnd
           L_mat1(ibnd, apol) = var_mna(ibnd, ibnd, apol)
         END DO
       END DO
     ELSE
-      CALL c_Lmat_diag(p_mat1, p_mat1, L_mat1, iks)
+      CALL i_L_mod_diag(p_mat1, p_mat1, L_mat1)
     END IF
   ELSE
     ALLOCATE (p_mat2(nbnd, nbnd, 3))
@@ -58,8 +58,8 @@ SUBROUTINE i_simple_oam_body()
     CALL i_compute_pmat(p_psi, p_mat2)
 
     okvan = okvan_tmp
-    CALL c_Lmat_diag(p_mat1, p_mat2, L_mat1, iks)
-    CALL c_Lmat_diag(p_mat2, p_mat1, L_mat2, iks)
+    CALL i_L_mod_diag(p_mat1, p_mat2, L_mat1)
+    CALL i_L_mod_diag(p_mat2, p_mat1, L_mat2)
     L_mat1 = L_mat1 + L_mat2
     DEALLOCATE (p_mat2, L_mat2)
   END IF
@@ -71,18 +71,18 @@ SUBROUTINE i_simple_oam_body()
     var_nk(ibnd, iks) = L_mat1(ibnd, 3)
   END DO
 END SUBROUTINE i_simple_oam_body
-SUBROUTINE i_simple_rxp_body(iks)
+SUBROUTINE i_simple_rxp_body()
   USE kinds, ONLY: DP
-  USE e_wvfct, ONLY: nbnd
+  USE e_wvfct, ONLY: nbnd, iks
   USE e_Ef, ONLY: e_get_wg
+  USE i_angular, ONLY: i_rxp_mat
   USE i_simple_vars, ONLY: var_nk, var_pol
   IMPLICIT NONE
-  INTEGER, INTENT(IN)::iks
   INTEGER::ibnd
   REAL(DP)::wg
   COMPLEX(DP)::rxp_mat(nbnd, nbnd, 3)
   !
-  CALL c_rxp_mat(rxp_mat, iks)
+  CALL i_rxp_mat(rxp_mat)
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &
@@ -90,18 +90,18 @@ SUBROUTINE i_simple_rxp_body(iks)
     var_nk(ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 3), DP)
   END DO
 END SUBROUTINE i_simple_rxp_body
-SUBROUTINE i_simple_rHr_body(iks)
+SUBROUTINE i_simple_rHr_body()
   USE kinds, ONLY: DP
-  USE e_wvfct, ONLY: nbnd
+  USE e_wvfct, ONLY: nbnd, iks
   USE e_Ef, ONLY: e_get_wg
+  USE i_angular, ONLY: i_rHr_mat
   USE i_simple_vars, ONLY: var_nk, var_pol
   IMPLICIT NONE
-  INTEGER, INTENT(IN)::iks
   INTEGER::ibnd
   REAL(DP)::wg
   REAL(DP)::rHr_mat(nbnd, 3)
-  !
-  CALL c_Lmat_rHr(rHr_mat, iks)
+!
+  CALL i_rHr_mat(rHr_mat)
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &

@@ -13,14 +13,14 @@ SUBROUTINE c_A_AH(m, A_mat, C_mat)
     END DO
   END DO
 END SUBROUTINE c_A_AH
-SUBROUTINE c_write_Hermite(m, A_mat, iks)
+SUBROUTINE c_write_Hermite(m, A_mat)
   USE kinds, ONLY: DP
   USE mp_pools, ONLY: my_pool_id
   USE klist, ONLY: nkstot
+  USE e_wvfct, ONLY: iks
   IMPLICIT NONE
   INTEGER, INTENT(IN)::m
   COMPLEX(DP), INTENT(IN)::A_mat(m, m)
-  INTEGER, INTENT(IN)::iks
   INTEGER::idx, jdx
   COMPLEX(DP)::max_diff
   COMPLEX(DP)::C_mat(m, m)

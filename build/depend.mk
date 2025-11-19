@@ -1,6 +1,5 @@
 c_hemite.o : 
 c_iks.o : 
-c_ops.o : 
 c_setup.o : e_Ef.o 
 e_Ef.o : 
 i_berry_main.o : e_Ef.o i_berry_vars.o 
