@@ -128,7 +128,7 @@ CONTAINS
   SUBROUTINE i_berry_calc(j_nma, OBC_kc, OHC_cE)
     USE i_const, ONLY: zi
     USE e_Ef, ONLY: E_cnt, e_get_wg, e_get_fnk
-    USE c_var, ONLY: eps, eta
+    USE i_var, ONLY: eps_et
     USE i_berry_vars, ONLY: spol, i_bcnk_write, lAC
     USE wvfct, ONLY: et
     ! "O": Operator
@@ -150,15 +150,15 @@ CONTAINS
       ! QM_nkc = 0.0_DP
       DO jbnd = 1, nbnd
         dE = et_i - et(jbnd, iks)
-        IF (ABS(dE) < eps) CYCLE
-        !> hbar^2/(E_mk - E_nk)^2
-        M_val = (hbar**2)/(dE + zi*eta)**2
+        IF (ABS(dE) < eps_et) CYCLE
+        !> hbar^2/(E_m - E_n)^2
+        M_val = (hbar**2)/(dE**2)
         DO kpol = 1, 3
           ! fortran array index start from 1 (not 0)
           ipol = MOD(kpol, 3) + 1
           jpol = MOD(kpol + 1, 3) + 1
 
-          !> OBC_nkc(c) = 2 hbar^2 Im sum_{m!=n} <nk|j^O_a|mk> <mk|v_b|nk> / (E_mk - E_nk)^2
+          !> OBC_nkc(c) = 2 hbar^2 Im sum_{m!=n} <nk|j^O_a|mk> <mk|v_b|nk> / (E_m - E_n)^2
           QG_val = j_nma(ibnd, jbnd, ipol)*v_mat(jbnd, ibnd, jpol)*M_val
           OBC_nkc(kpol) = OBC_nkc(kpol) + 2*AIMAG(QG_val)
           ! QM_nkc(kpol) = QM_nkc(kpol) + REAL(QG_val)*M_val

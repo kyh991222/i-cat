@@ -51,10 +51,10 @@ CONTAINS
                           e_open_input, e_close_input, &
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
-    USE c_var, ONLY: eta
+    USE i_var, ONLY: eps_et, i_var_bcast
     USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
     INTEGER::ios = 0
-    NAMELIST /icat_berry/ prefix, outdir, eta, &!< system
+    NAMELIST /icat_berry/ prefix, outdir, eps_et, &!< system
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
       l2D, lMomentum, lNonlocal, lUS, & !< velocity operator
@@ -67,7 +67,7 @@ CONTAINS
     CALL e_close_input()
     ! bcast
     CALL e_io_bcast(intra_image_comm)
-    CALL mp_bcast(eta, ionode_id, intra_image_comm)
+    CALL i_var_bcast(intra_image_comm)
     CALL mp_bcast(E_fermi, ionode_id, intra_image_comm)
     CALL mp_bcast(temperature, ionode_id, intra_image_comm)
     CALL mp_bcast(E_min, ionode_id, intra_image_comm)
@@ -98,7 +98,6 @@ CONTAINS
     USE klist, ONLY: nks, nkstot
     USE cell_base, ONLY: omega, at, alat
     USE i_const, ONLY: m_inv, e1, hbar, Siemens_Ry2SI
-    USE c_var, ONLY: eta
     USE e_Ef, ONLY: E_cnt
     REAL(DP)::BC_const, BC_conversion
     REAL(DP)::HC_const, HC_conversion
@@ -112,8 +111,6 @@ CONTAINS
     END IF
     IF (lAC) &
       WRITE (stdout, '(5X, A)') 'acAHC mode is on.'
-    ! convert eV to Ry
-    eta = eta/RYTOEV
     ! allocation
     !... Ordinary
     IF (lberry) THEN

@@ -19,12 +19,12 @@ CONTAINS
                           e_open_input, e_close_input, &
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature
-    USE c_var, ONLY: eps, eta
+    USE i_var, ONLY: eps_et, i_var_bcast
     USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
     INTEGER::ios = 0
     CHARACTER(LEN=256), EXTERNAL :: trimcheck
     NAMELIST /icat_simple/ prefix, outdir, &
-      calculation, eps, eta, lMix, lwrite_hermite, &
+      calculation, eps_et, lMix, lwrite_hermite, &
       lQE, & !< spin
       lMomentum, lNonlocal, lUS, & !< ppsi
       E_fermi, temperature
@@ -35,8 +35,8 @@ CONTAINS
     CALL e_close_input()
     ! bcast
     CALL e_io_bcast(intra_image_comm)
+    CALL i_var_bcast(intra_image_comm)
     CALL mp_bcast(calculation, ionode_id, intra_image_comm)
-    CALL mp_bcast(eps, ionode_id, intra_image_comm)
     CALL mp_bcast(lMix, ionode_id, intra_image_comm)
     CALL mp_bcast(lwrite_hermite, ionode_id, intra_image_comm)
     CALL mp_bcast(lQE, ionode_id, intra_image_comm)

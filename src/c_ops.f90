@@ -54,7 +54,7 @@ SUBROUTINE c_Lmat(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE i_const, ONLY: zi, m_inv
-  USE c_var, ONLY: eps, eta
+  USE i_var, ONLY: eps_et
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
@@ -63,24 +63,27 @@ SUBROUTINE c_Lmat(v_mat1, v_mat2, L_mat, iks)
   INTEGER, INTENT(IN)::iks
   INTEGER::ibnd, jbnd, kbnd
   INTEGER::ipol, jpol, kpol
-  REAL(DP)::dE_mk, dE_nk
+  REAL(DP)::factor
+  REAL(DP)::dE_mk, dE_nk, dE_nk_inv, dE_inv_sum
   L_mat = (0.0_DP, 0.0_DP)
+  factor = -(zi/2/m_inv)
   DO kpol = 1, 3
     ipol = MOD(kpol, 3) + 1
     jpol = MOD(kpol + 1, 3) + 1
-    DO ibnd = 1, nbnd
+    DO jbnd = 1, nbnd
       DO kbnd = 1, nbnd
-        dE_mk = et(ibnd, iks) - et(kbnd, iks)
-        IF (ABS(dE_mk) <= eps) CYCLE
-        DO jbnd = 1, nbnd
-          dE_nk = et(jbnd, iks) - et(kbnd, iks)
-          IF (ABS(dE_nk) <= eps) CYCLE
+        dE_nk = et(jbnd, iks) - et(kbnd, iks)
+        IF (ABS(dE_nk) <= eps_et) CYCLE
+        dE_nk_inv = 1.D0/dE_nk
+        DO ibnd = 1, nbnd
+          dE_mk = et(ibnd, iks) - et(kbnd, iks)
+          IF (ABS(dE_mk) <= eps_et) CYCLE
+          dE_inv_sum = dE_nk_inv + 1.D0/dE_mk
           !
           L_mat(ibnd, jbnd, kpol) = L_mat(ibnd, jbnd, kpol) &
-                                    - (zi/2/m_inv) &
+                                    + factor*dE_inv_sum &
                                     *(v_mat1(ibnd, kbnd, ipol)*v_mat2(kbnd, jbnd, jpol) &
-                                      - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, jbnd, ipol)) &
-                                    *(1.D0/(dE_nk + zi*eta) + 1.D0/(dE_mk + zi*eta))
+                                      - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, jbnd, ipol))
         END DO
       END DO
     END DO
@@ -90,7 +93,7 @@ SUBROUTINE c_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
   USE kinds, ONLY: DP
   USE wvfct, ONLY: et
   USE i_const, ONLY: zi
-  USE c_var, ONLY: eps, eta
+  USE i_var, ONLY: eps_et
   USE e_wvfct, ONLY: nbnd
   IMPLICIT NONE
   COMPLEX(DP), INTENT(IN)::v_mat1(nbnd, nbnd, 3)
@@ -107,11 +110,11 @@ SUBROUTINE c_Lmat_diag(v_mat1, v_mat2, L_mat, iks)
     DO ibnd = 1, nbnd
       DO kbnd = 1, nbnd
         dE_nk = et(ibnd, iks) - et(kbnd, iks)
-        IF (ABS(dE_nk) <= eps) CYCLE
+        IF (ABS(dE_nk) <= eps_et) CYCLE
         L_mat(ibnd, kpol) = L_mat(ibnd, kpol) &
                             + AIMAG((v_mat1(ibnd, kbnd, ipol)*v_mat2(kbnd, ibnd, jpol) &
-                                     - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, ibnd, ipol)) &
-                                    *2.D0/(dE_nk + zi*eta))
+                                     - v_mat1(ibnd, kbnd, jpol)*v_mat2(kbnd, ibnd, ipol))) &
+                            *2.D0/dE_nk
       END DO
     END DO
   END DO
