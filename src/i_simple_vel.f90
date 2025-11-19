@@ -5,6 +5,7 @@ SUBROUTINE i_simple_vel_init()
 END SUBROUTINE i_simple_vel_init
 SUBROUTINE i_simple_vel_body()
   USE kinds, ONLY: DP
+  USE wavefunctions, ONLY: evc
   USE e_wvfct, ONLY: iks
   USE e_Ef, ONLY: e_get_wg
   USE e_wvfct, ONLY: npwx, npol, nbnd
@@ -15,7 +16,7 @@ SUBROUTINE i_simple_vel_body()
   INTEGER::ibnd, apol
   COMPLEX(DP)::p_psi(npwx*npol, nbnd, 3)
   COMPLEX(DP)::p_mat(nbnd, nbnd, 3)
-  CALL i_compute_pmat(p_psi, p_mat)
+  CALL i_compute_pmat(evc, p_psi, p_mat)
   DO ibnd = 1, nbnd
     DO apol = 1, 3
       var_pol(apol) = var_pol(apol) + &

@@ -10,6 +10,7 @@ END SUBROUTINE i_simple_oam_init
 SUBROUTINE i_simple_oam_body()
   USE kinds, ONLY: DP
   USE uspp, ONLY: okvan
+  USE wavefunctions, ONLY: evc
   USE e_wvfct, ONLY: npwx, npol, nbnd, iks
   USE e_Ef, ONLY: e_get_wg
   USE i_ppsi, ONLY: lMomentum, lNonlocal, i_compute_pmat
@@ -28,7 +29,7 @@ SUBROUTINE i_simple_oam_body()
   REAL(DP)::wg
   !
   IF (.NOT. lmix) THEN
-    CALL i_compute_pmat(p_psi, p_mat1)
+    CALL i_compute_pmat(evc, p_psi, p_mat1)
     IF (lwrite_hermite) THEN
       ALLOCATE (var_mna(nbnd, nbnd, 3))
       CALL i_L_mod(p_mat1, p_mat1, var_mna)
@@ -50,12 +51,12 @@ SUBROUTINE i_simple_oam_body()
     lMomentum = .FALSE.
     lNonlocal = .TRUE.
     okvan_tmp = okvan
-    CALL i_compute_pmat(p_psi, p_mat1)
+    CALL i_compute_pmat(evc, p_psi, p_mat1)
     ! k+G
     lMomentum = .TRUE.
     lNonlocal = .FALSE.
     okvan = .FALSE.
-    CALL i_compute_pmat(p_psi, p_mat2)
+    CALL i_compute_pmat(evc, p_psi, p_mat2)
 
     okvan = okvan_tmp
     CALL i_L_mod_diag(p_mat1, p_mat2, L_mat1)
@@ -134,7 +135,7 @@ SUBROUTINE i_simple_oam_fin()
 
   IF (.NOT. lsda) THEN
     OPEN (unit=iunit1, file='OAM.dat')
-    WRITE (iunit1, '(A)') '# Units: hbar/2 (spin), mu_B(m_orb)'
+    WRITE (iunit1, '(A)') '# Units: hbar/2 (OAM), mu_B(m_orb)'
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd
       DO iks = 1, nkstot
@@ -146,8 +147,8 @@ SUBROUTINE i_simple_oam_fin()
   ELSE
     OPEN (unit=iunit1, file='OAM.up.dat')
     OPEN (unit=iunit2, file='OAM.dw.dat')
-    WRITE (iunit1, '(A)') '# Units: hbar/2 (spin), mu_B(m_orb)'
-    WRITE (iunit2, '(A)') '# Units: hbar/2 (spin), mu_B(m_orb)'
+    WRITE (iunit1, '(A)') '# Units: hbar/2 (OAM), mu_B(m_orb)'
+    WRITE (iunit2, '(A)') '# Units: hbar/2 (OAM), mu_B(m_orb)'
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     WRITE (iunit2, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd

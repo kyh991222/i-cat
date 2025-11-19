@@ -49,7 +49,7 @@ PROGRAM i_berry
 
   DO iks = 1, nks
     CALL c_iks_start('i_berry')
-    CALL i_compute_pmat(v_psi, v_mat)
+    CALL i_compute_pmat(evc, v_psi, v_mat)
     v_psi = v_psi*m_inv !< v=p/m
     v_mat = v_mat*m_inv !< v=p/m
 
