@@ -53,6 +53,9 @@ CONTAINS
     USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
     USE i_var, ONLY: eps_et, i_var_bcast
     USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
+    !
+    USE control_flags, ONLY: noinv
+    USE symm_base, ONLY: invsym, nosym
     INTEGER::ios = 0
     NAMELIST /icat_berry/ prefix, outdir, eps_et, &!< system
       E_fermi, & !< Berry curvature
@@ -89,6 +92,10 @@ CONTAINS
 
     ! read file
     CALL e_read_qe(0)
+    ! set symmetry flags
+    invsym = .FALSE.
+    nosym = .TRUE.
+    noinv = .TRUE.
   END SUBROUTINE i_berry_init
   ! ================================================== !
   SUBROUTINE i_berry_setup()
