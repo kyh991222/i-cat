@@ -9,6 +9,7 @@ END SUBROUTINE i_simple_oam_init
 ! ================================================== !
 SUBROUTINE i_simple_oam_body()
   USE kinds, ONLY: DP
+  USE i_const, ONLY: m_inv, hbar
   USE uspp, ONLY: okvan
   USE wavefunctions, ONLY: evc
   USE e_wvfct, ONLY: npwx, npol, nbnd, iks
@@ -64,6 +65,8 @@ SUBROUTINE i_simple_oam_body()
     L_mat1 = L_mat1 + L_mat2
     DEALLOCATE (p_mat2, L_mat2)
   END IF
+  !> p_mat to v_mat & to bohr magneton units
+  ! nothing: (1/m)^2 and m/2/hbar => 1 (2m=1, hbar=1 in Ryd. units)
 
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
@@ -93,6 +96,7 @@ SUBROUTINE i_simple_rxp_body()
 END SUBROUTINE i_simple_rxp_body
 SUBROUTINE i_simple_rHr_body()
   USE kinds, ONLY: DP
+  USE i_const, ONLY: m_inv, hbar
   USE e_wvfct, ONLY: nbnd, iks
   USE e_Ef, ONLY: e_get_wg
   USE i_angular, ONLY: i_rHr_mat
@@ -103,6 +107,9 @@ SUBROUTINE i_simple_rHr_body()
   REAL(DP)::rHr_mat(nbnd, 3)
 !
   CALL i_rHr_mat(rHr_mat)
+  ! to bohr magneton units
+  rHr_mat = rHr_mat/m_inv/2/hbar
+
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &
@@ -126,7 +133,6 @@ SUBROUTINE i_simple_oam_fin()
   INTEGER::ibnd, iks, ikup, ikdw, idx
   INTEGER, PARAMETER::iunit1 = 152, iunit2 = 153
   REAL(DP)::oam(nbnd, nkstot)
-  REAL(DP)::conversion_factor = 2.0_DP/hbar
   !
   CALL mp_sum(var_pol, inter_pool_comm)
   CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
@@ -137,12 +143,11 @@ SUBROUTINE i_simple_oam_fin()
 
   IF (.NOT. lsda) THEN
     OPEN (unit=iunit1, file='OAM.dat')
-    WRITE (iunit1, '(A)') '# Units: hbar/2 (OAM), mu_B(m_orb)'
+    WRITE (iunit1, '(A)') '# Units: hbar (OAM), mu_B(m_orb)'
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd
       DO iks = 1, nkstot
-        WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, &
-          oam(ibnd, iks)*conversion_factor
+        WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, oam(ibnd, iks)
       END DO
     END DO
     CLOSE (iunit1)
@@ -150,8 +155,8 @@ SUBROUTINE i_simple_oam_fin()
   ELSE
     OPEN (unit=iunit1, file='OAM.up.dat')
     OPEN (unit=iunit2, file='OAM.dw.dat')
-    WRITE (iunit1, '(A)') '# Units: hbar/2 (OAM), mu_B(m_orb)'
-    WRITE (iunit2, '(A)') '# Units: hbar/2 (OAM), mu_B(m_orb)'
+    WRITE (iunit1, '(A)') '# Units: hbar (OAM), mu_B(m_orb)'
+    WRITE (iunit2, '(A)') '# Units: hbar (OAM), mu_B(m_orb)'
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     WRITE (iunit2, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd
@@ -160,12 +165,10 @@ SUBROUTINE i_simple_oam_fin()
       DO iks = 1, nkstot
         IF (isk(iks) == 1) THEN
           ikup = ikup + 1
-          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, &
-            oam(ibnd, iks)*conversion_factor
+          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, oam(ibnd, iks)
         ELSE
           ikdw = ikdw + 1
-          WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, &
-            oam(ibnd, iks)*conversion_factor
+          WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, oam(ibnd, iks)
         END IF
       END DO
     END DO
@@ -174,5 +177,5 @@ SUBROUTINE i_simple_oam_fin()
     DEALLOCATE (var_nk)
   END IF
   WRITE (stdout, '(5X, A, 3F15.6)') 'Simple OAM:', &
-    (var_pol(idx)*conversion_factor, idx=1, 3)
+    (var_pol(idx), idx=1, 3)
 END SUBROUTINE i_simple_oam_fin
