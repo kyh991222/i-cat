@@ -116,6 +116,7 @@ SUBROUTINE i_simple_spin_fin()
     CALL mp_sum(var_pol, inter_pool_comm)
     CALL mp_sum(var_pol, intra_bgrp_comm)
     CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
+    CALL mp_sum(simple_spin, intra_bgrp_comm)
 
     IF (.NOT. lsda) THEN
       OPEN (unit=iunit1, file='Spin.dat')
