@@ -91,10 +91,13 @@ CONTAINS
   ! ================================================== !
   SUBROUTINE e_calc_degauss()
     USE constants, ONLY: K_BOLTZMANN_RY
+    USE io_global, ONLY: stdout
     IF (temperature == 0.0_DP) THEN
       degauss = 1.0D-12 !< small value
     END IF
-    degauss = 1.0_DP/(temperature*K_BOLTZMANN_RY)
+    degauss = temperature*K_BOLTZMANN_RY
+    WRITE (stdout, '(5X,A,1PE12.5)') "- temperature(K): ", temperature
+    WRITE (stdout, '(5X,A,1PE12.5)') "- degauss(Ry): ", degauss
   END SUBROUTINE e_calc_degauss
   ! ================================================== !
   FUNCTION e_get_fnk_nk(ibnd, iks) RESULT(fnk)
@@ -102,7 +105,7 @@ CONTAINS
     REAL(DP)::fnk
     INTEGER, INTENT(IN)::ibnd, iks
     REAL(DP), EXTERNAL::wgauss
-    fnk = wgauss((E_fermi - et(ibnd, iks))*degauss, -99)
+    fnk = wgauss((E_fermi - et(ibnd, iks))/degauss, -99)
   END FUNCTION e_get_fnk_nk
   FUNCTION e_get_wg_nk(ibnd, iks) RESULT(wg)
     USE klist, ONLY: wk
@@ -117,7 +120,7 @@ CONTAINS
     REAL(DP), INTENT(IN)::Ef
     INTEGER, INTENT(IN)::ibnd, iks
     REAL(DP), EXTERNAL::wgauss
-    fnk = wgauss((Ef - et(ibnd, iks))*degauss, -99)
+    fnk = wgauss((Ef - et(ibnd, iks))/degauss, -99)
   END FUNCTION e_get_fnk_Ef
   FUNCTION e_get_wg_fnk(Ef, ibnd, iks) RESULT(wg)
     USE klist, ONLY: wk
@@ -133,7 +136,7 @@ CONTAINS
     INTEGER, INTENT(IN)::ie
     INTEGER, INTENT(IN)::ibnd, iks
     REAL(DP), EXTERNAL::wgauss
-    fnk = wgauss((E_ie_Ry(ie) - et(ibnd, iks))*degauss, -99)
+    fnk = wgauss((E_ie_Ry(ie) - et(ibnd, iks))/degauss, -99)
   END FUNCTION e_get_fnk_ie
   FUNCTION e_get_wg_enk(ie, ibnd, iks) RESULT(wg)
     USE klist, ONLY: wk
