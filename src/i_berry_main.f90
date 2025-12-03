@@ -18,6 +18,8 @@ PROGRAM i_berry
                           lSLI, RBC_kc, RHC_cE
   USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
+  CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3"
+  CHARACTER(LEN=*), PARAMETER::VERSION = "v0.10"
   INTEGER:: bpol
   COMPLEX(DP), ALLOCATABLE::v_psi(:, :, :) !< (G,n,a) v_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::v_mat(:, :, :) !< (n,m,a) <nk|v_a|mk>
@@ -27,7 +29,7 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::L_mat(:, :, :) !< (n,m,a) <nk|L_a|mk>
   !
   !> init
-  CALL e_env("i_berry")
+  CALL e_env("i_berry", m_ver, VERSION)
   CALL i_berry_init()
   CALL e_init("ICAT berry curvature")
   CALL i_berry_setup()
