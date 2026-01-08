@@ -1,4 +1,5 @@
 PROGRAM i_simple
+  USE c_version, ONLY: VERSION
   USE kinds, ONLY: DP
   USE io_files, ONLY: stdout
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, iks, i_print_iks
@@ -6,7 +7,6 @@ PROGRAM i_simple
                            i_simple_fin, i_simple_end_clock
   IMPLICIT NONE
   CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3.0.4"
-  CHARACTER(LEN=*), PARAMETER::VERSION = "v0.10.0.1"
   COMPLEX(DP), ALLOCATABLE::O_psi(:, :) !< (G,n) O_a|c_nk(G)> (O: Operator)
   COMPLEX(DP), ALLOCATABLE::O_mat(:) !< (n,m) <nk|O_a|mk>
 

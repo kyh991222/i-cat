@@ -8,16 +8,14 @@ if [ -f "$MSG_FILE" ]; then
 	if [ ! -n "$VERSION1" ]; then
 		continue # nothing
 	else
-		for main in "${SRCS[@]}"; do
-			VERSION2=$(grep -m 1 'VERSION' src/"$main" | sed -n 's/.*\(v[0-9.]*\).*/\1/p')
-			if [ ! -n "$VERSION2" ]; then
-				echo "Version not found in $main. something wrong."
-				exit 1
-			elif [ "$VERSION1" = "$VERSION2" ]; then
-				echo "Version not changed in $main: $VERSION1"
-				exit 1
-			fi
-		done
+		VERSION2=$(grep -m 1 'VERSION' src/c_version.f90 | sed -n 's/.*\(v[0-9.]*\).*/\1/p')
+		if [ ! -n "$VERSION2" ]; then
+			echo "Version not found. something wrong."
+			exit 1
+		elif [ "$VERSION1" = "$VERSION2" ]; then
+			echo "Version not changed : $VERSION1"
+			exit 1
+		fi
 	fi
 fi
 

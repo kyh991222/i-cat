@@ -1,4 +1,5 @@
 PROGRAM i_berry
+  USE c_version, ONLY: VERSION
   USE kinds, ONLY: DP
   USE constants, ONLY: RYTOEV
   USE mp, ONLY: mp_sum
@@ -19,7 +20,6 @@ PROGRAM i_berry
   USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
   CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3.0.4"
-  CHARACTER(LEN=*), PARAMETER::VERSION = "v0.10.0.1"
   INTEGER:: bpol
   COMPLEX(DP), ALLOCATABLE::v_psi(:, :, :) !< (G,n,a) v_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::v_mat(:, :, :) !< (n,m,a) <nk|v_a|mk>
