@@ -6,7 +6,7 @@ PROGRAM i_simple
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock
   IMPLICIT NONE
-  CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3.0.4"
+  CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3.2"
   COMPLEX(DP), ALLOCATABLE::O_psi(:, :) !< (G,n) O_a|c_nk(G)> (O: Operator)
   COMPLEX(DP), ALLOCATABLE::O_mat(:) !< (n,m) <nk|O_a|mk>
 

@@ -65,8 +65,8 @@ SUBROUTINE i_simple_oam_body()
     L_mat1 = L_mat1 + L_mat2
     DEALLOCATE (p_mat2, L_mat2)
   END IF
-  !> p_mat to v_mat & to bohr magneton units
-  ! nothing: (1/m)^2 and m/2/hbar => 1 (2m=1, hbar=1 in Ryd. units)
+  !> p_mat to v_mat
+  L_mat1 = L_mat1*(m_inv*m_inv)
 
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
@@ -107,8 +107,6 @@ SUBROUTINE i_simple_rHr_body()
   REAL(DP)::rHr_mat(nbnd, 3)
 !
   CALL i_rHr_mat(rHr_mat)
-  ! to bohr magneton units
-  rHr_mat = rHr_mat/m_inv/2/hbar
 
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
