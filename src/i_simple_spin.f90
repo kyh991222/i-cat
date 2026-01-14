@@ -18,7 +18,7 @@ SUBROUTINE i_simple_spin_init()
     IF (okvan) CALL allocate_bec_type(nkb, nbnd, becp, intra_bgrp_comm)
     IF (nhm > 0) becsum(:, :, :) = 0.D0
   ELSE
-    ALLOCATE (var_nk(nbnd, nks))
+    ALLOCATE (var_nk(3, nbnd, nks))
   END IF
 END SUBROUTINE i_simple_spin_init
 ! ================================================== !
@@ -68,7 +68,7 @@ SUBROUTINE i_simple_spin_body(O_psi, O_mat)
         wg = e_get_wg(ibnd, iks)
         IF (wg > 1.0D-12) &
           var_pol(apol) = var_pol(apol) + wg*DBLE(O_mat(ibnd))
-        var_nk(ibnd, iks) = DBLE(O_mat(ibnd))
+        var_nk(apol, ibnd, iks) = DBLE(O_mat(ibnd))
       END DO
     END DO
   END IF
@@ -93,7 +93,7 @@ SUBROUTINE i_simple_spin_fin()
   IMPLICIT NONE
   INTEGER::iir, idx, ibnd, iks, ikup, ikdw
   INTEGER::iunit1 = 151, iunit2 = 152
-  REAL(DP)::simple_spin(nbnd, nkstot)
+  REAL(DP)::simple_spin(3, nbnd, nkstot)
   !
   !
   IF (lQE) THEN
@@ -115,7 +115,7 @@ SUBROUTINE i_simple_spin_fin()
   ELSE
     CALL mp_sum(var_pol, inter_pool_comm)
     CALL mp_sum(var_pol, intra_bgrp_comm)
-    CALL poolcollect(nbnd, nks, var_nk, nkstot, simple_spin)
+    CALL poolcollect(3*nbnd, nks, var_nk, nkstot, simple_spin)
     CALL mp_sum(simple_spin, intra_bgrp_comm)
 
     IF (.NOT. lsda) THEN
@@ -124,7 +124,7 @@ SUBROUTINE i_simple_spin_fin()
       WRITE (iunit1, '(A)') '# ibnd, iks, spin'
       DO ibnd = 1, nbnd
         DO iks = 1, nkstot
-          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, simple_spin(ibnd, iks)
+          WRITE (iunit1, '(I5, I5, 3F15.6)') ibnd, iks, simple_spin(1:3, ibnd, iks)
         END DO
       END DO
       CLOSE (iunit1)
@@ -141,10 +141,10 @@ SUBROUTINE i_simple_spin_fin()
         DO iks = 1, nkstot
           IF (isk(iks) == 1) THEN
             ikup = ikup + 1
-            WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, simple_spin(ibnd, iks)
+            WRITE (iunit1, '(I5, I5, 3F15.6)') ibnd, ikup, simple_spin(1:3, ibnd, iks)
           ELSE
             ikdw = ikdw + 1
-            WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, simple_spin(ibnd, iks)
+            WRITE (iunit2, '(I5, I5, 3F15.6)') ibnd, ikdw, simple_spin(1:3, ibnd, iks)
           END IF
         END DO
       END DO
