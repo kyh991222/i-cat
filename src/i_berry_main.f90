@@ -19,7 +19,7 @@ PROGRAM i_berry
                           lSLI, RBC_kc, RHC_cE
   USE lsda_mod, ONLY: lsda
   IMPLICIT NONE
-  CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3.2"
+  CHARACTER(LEN=*), PARAMETER::m_ver = "v1"
   INTEGER:: bpol
   COMPLEX(DP), ALLOCATABLE::v_psi(:, :, :) !< (G,n,a) v_a|c_nk(G)>
   COMPLEX(DP), ALLOCATABLE::v_mat(:, :, :) !< (n,m,a) <nk|v_a|mk>
