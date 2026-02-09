@@ -1,15 +1,17 @@
 PROGRAM i_simple
+  USE c_version, ONLY: VERSION
   USE kinds, ONLY: DP
   USE io_files, ONLY: stdout
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, iks, i_print_iks
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock
   IMPLICIT NONE
+  CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3.2"
   COMPLEX(DP), ALLOCATABLE::O_psi(:, :) !< (G,n) O_a|c_nk(G)> (O: Operator)
   COMPLEX(DP), ALLOCATABLE::O_mat(:) !< (n,m) <nk|O_a|mk>
 
   !> init
-  CALL e_env("i_simple")
+  CALL e_env("i_simple", m_ver, VERSION)
   CALL i_simple_init()
   CALL e_init("ICAT simple")
   CALL i_simple_setup()

@@ -8,7 +8,7 @@ MODULE i_simple_vars
   LOGICAL::lQE = .FALSE. !< use QE form
   LOGICAL::lwrite_hermite = .FALSE. !< write Hermite check result
   REAL(DP)::var_pol(3)
-  REAL(DP), ALLOCATABLE::var_nk(:, :)
+  REAL(DP), ALLOCATABLE::var_nk(:, :, :)
 CONTAINS
   SUBROUTINE i_simple_init()
     USE mp, ONLY: mp_bcast
