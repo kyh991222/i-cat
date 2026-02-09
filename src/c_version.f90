@@ -1,0 +1,4 @@
+MODULE c_version
+  IMPLICIT NONE
+  CHARACTER(LEN=*), PARAMETER::VERSION = "v1"
+END MODULE c_version

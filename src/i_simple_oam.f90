@@ -3,7 +3,7 @@ SUBROUTINE i_simple_oam_init()
   USE e_wvfct, ONLY: nks, nbnd
   USE i_simple_vars, ONLY: var_nk
   IMPLICIT NONE
-  ALLOCATE (var_nk(nbnd, nks))
+  ALLOCATE (var_nk(3, nbnd, nks))
   var_nk = 0.0_DP
 END SUBROUTINE i_simple_oam_init
 ! ================================================== !
@@ -65,14 +65,14 @@ SUBROUTINE i_simple_oam_body()
     L_mat1 = L_mat1 + L_mat2
     DEALLOCATE (p_mat2, L_mat2)
   END IF
-  !> p_mat to v_mat & to bohr magneton units
-  ! nothing: (1/m)^2 and m/2/hbar => 1 (2m=1, hbar=1 in Ryd. units)
+  !> p_mat to v_mat
+  L_mat1 = L_mat1*(m_inv*m_inv)
 
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &
       var_pol(1:3) = var_pol(1:3) + wg*L_mat1(ibnd, 1:3)
-    var_nk(ibnd, iks) = L_mat1(ibnd, 3)
+    var_nk(1:3, ibnd, iks) = L_mat1(ibnd, 1:3)
   END DO
 END SUBROUTINE i_simple_oam_body
 SUBROUTINE i_simple_rxp_body()
@@ -91,7 +91,7 @@ SUBROUTINE i_simple_rxp_body()
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &
       var_pol(1:3) = var_pol(1:3) + wg*REAL(rxp_mat(ibnd, ibnd, 1:3), DP)
-    var_nk(ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 3), DP)
+    var_nk(1:3, ibnd, iks) = REAL(rxp_mat(ibnd, ibnd, 1:3), DP)
   END DO
 END SUBROUTINE i_simple_rxp_body
 SUBROUTINE i_simple_rHr_body()
@@ -107,14 +107,12 @@ SUBROUTINE i_simple_rHr_body()
   REAL(DP)::rHr_mat(nbnd, 3)
 !
   CALL i_rHr_mat(rHr_mat)
-  ! to bohr magneton units
-  rHr_mat = rHr_mat/m_inv/2/hbar
 
   DO ibnd = 1, nbnd
     wg = e_get_wg(ibnd, iks)
     IF (wg > 1.0D-12) &
       var_pol(1:3) = var_pol(1:3) + wg*rHr_mat(ibnd, 1:3)
-    var_nk(ibnd, iks) = rHr_mat(ibnd, 3)
+    var_nk(1:3, ibnd, iks) = rHr_mat(ibnd, 1:3)
   END DO
 END SUBROUTINE i_simple_rHr_body
 ! ================================================== !
@@ -132,10 +130,10 @@ SUBROUTINE i_simple_oam_fin()
   IMPLICIT NONE
   INTEGER::ibnd, iks, ikup, ikdw, idx
   INTEGER, PARAMETER::iunit1 = 152, iunit2 = 153
-  REAL(DP)::oam(nbnd, nkstot)
+  REAL(DP)::oam(3, nbnd, nkstot)
   !
   CALL mp_sum(var_pol, inter_pool_comm)
-  CALL poolcollect(nbnd, nks, var_nk, nkstot, oam)
+  CALL poolcollect(3*nbnd, nks, var_nk, nkstot, oam)
   IF (.NOT. ionode) THEN
     DEALLOCATE (var_nk)
     RETURN
@@ -147,7 +145,7 @@ SUBROUTINE i_simple_oam_fin()
     WRITE (iunit1, '(A)') '# ibnd, iks, oam'
     DO ibnd = 1, nbnd
       DO iks = 1, nkstot
-        WRITE (iunit1, '(I5, I5, F15.6)') ibnd, iks, oam(ibnd, iks)
+        WRITE (iunit1, '(I5, I5, 3F15.6)') ibnd, iks, oam(1:3, ibnd, iks)
       END DO
     END DO
     CLOSE (iunit1)
@@ -165,10 +163,10 @@ SUBROUTINE i_simple_oam_fin()
       DO iks = 1, nkstot
         IF (isk(iks) == 1) THEN
           ikup = ikup + 1
-          WRITE (iunit1, '(I5, I5, F15.6)') ibnd, ikup, oam(ibnd, iks)
+          WRITE (iunit1, '(I5, I5, 3F15.6)') ibnd, ikup, oam(1:3, ibnd, iks)
         ELSE
           ikdw = ikdw + 1
-          WRITE (iunit2, '(I5, I5, F15.6)') ibnd, ikdw, oam(ibnd, iks)
+          WRITE (iunit2, '(I5, I5, 3F15.6)') ibnd, ikdw, oam(1:3, ibnd, iks)
         END IF
       END DO
     END DO
