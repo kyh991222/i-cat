@@ -2,7 +2,7 @@ PROGRAM i_print_qe
   USE c_version, ONLY: VERSION
   USE cell_base, ONLY: a
   IMPLICIT NONE
-  CHARACTER(LEN=*), PARAMETER::m_ver = "v0.3.0.4"
+  CHARACTER(LEN=*), PARAMETER::m_ver = "v1.0.0.1"
   CALL e_env("i_print_qe", m_ver, VERSION)
   CALL i_pq_init()
   CALL e_init("ICAT print QE info")

@@ -96,8 +96,8 @@ CONTAINS
       degauss = 1.0D-12 !< small value
     END IF
     degauss = temperature*K_BOLTZMANN_RY
-    WRITE (stdout, '(5X,A,1PE12.5)') "- temperature(K): ", temperature
-    WRITE (stdout, '(5X,A,1PE12.5)') "- degauss(Ry): ", degauss
+    WRITE (stdout, '(5X,A,ES13.5E3)') "- temperature(K): ", temperature
+    WRITE (stdout, '(5X,A,ES13.5E3)') "- degauss(Ry): ", degauss
   END SUBROUTINE e_calc_degauss
   ! ================================================== !
   FUNCTION e_get_fnk_nk(ibnd, iks) RESULT(fnk)

@@ -52,7 +52,7 @@ CONTAINS
                           e_io_bcast, e_read_qe
     USE e_Ef, ONLY: E_fermi, temperature, E_min, E_max, E_cnt
     USE i_var, ONLY: eps_et, i_var_bcast
-    USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast
+    USE i_ppsi, ONLY: lMomentum, lNonlocal, lUS, i_ppsi_bcast, lreal_ppsi
     !
     USE control_flags, ONLY: noinv
     USE symm_base, ONLY: invsym, nosym
@@ -60,7 +60,7 @@ CONTAINS
     NAMELIST /icat_berry/ prefix, outdir, eps_et, &!< system
       E_fermi, & !< Berry curvature
       temperature, E_min, E_max, E_cnt, & !< AHC
-      l2D, lMomentum, lNonlocal, lUS, & !< velocity operator
+      l2D, lMomentum, lNonlocal, lUS, lreal_ppsi, & !< velocity operator
       lwrite_bcnk, lAC, &
       lberry, lspin, lorb, lSLI !< etc.
     ! read
@@ -295,8 +295,8 @@ CONTAINS
       DEALLOCATE (berry_collect)
       !
 1997  FORMAT("# Unit: ", (A))
-1998  FORMAT("#", 9999(A13, ","))
-2000  FORMAT(1X, I13, 6(1X, E13.6))
+1998  FORMAT("#", *(A13, ","))
+2000  FORMAT(1X, I13, 6(1X, ES14.6E3))
     END SUBROUTINE i_write_Berry
     !
     SUBROUTINE i_write_HC(prefix, data_hc, units)
@@ -337,8 +337,8 @@ CONTAINS
       CLOSE (iuHC)
       !
 1997  FORMAT("# Unit: ", (A))
-1998  FORMAT("#", 9999(A13, ","))
-2001  FORMAT(9(1X, E13.6))
+1998  FORMAT("#", *(A13, ","))
+2001  FORMAT(9(1X, ES14.6E3))
     END SUBROUTINE i_write_HC
   END SUBROUTINE i_berry_fin
   ! ================================================== !
@@ -370,7 +370,7 @@ CONTAINS
       END DO
     END IF
 1997 FORMAT("# Unit: ", (A))
-1998 FORMAT("#", 9999(A13, ","))
+1998 FORMAT("#", *(A13, ","))
   END SUBROUTINE i_bcnk_init
   ! ================================================== !
   SUBROUTINE i_bcnk_fin()
@@ -411,7 +411,7 @@ CONTAINS
       CALL errore('i_bcnk_write', 'invalid current_bcnk', 1)
     END SELECT
     !
-2002 FORMAT(2(1X, I13), 9(1X, E13.6))
+2002 FORMAT(2(1X, I13), 9(1X, ES14.6E3))
   END SUBROUTINE i_bcnk_write
   ! ================================================== !
   SUBROUTINE i_berry_end_clock()

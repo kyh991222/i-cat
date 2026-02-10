@@ -49,7 +49,7 @@ SUBROUTINE c_write_Hermite(m, A_mat)
   END DO
 
   OPEN (unit=iunit, file=fname, position='append')
-  WRITE (iunit, '(I8, 2(1X, E13.5))') &
+  WRITE (iunit, '(I8, 2(1X, ES13.5E3))') &
     global_kpoint_index(nkstot, iks), REAL(max_diff), AIMAG(max_diff)
   CLOSE (iunit)
 END SUBROUTINE c_write_Hermite
