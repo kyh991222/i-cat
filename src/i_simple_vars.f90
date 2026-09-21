@@ -55,6 +55,8 @@ CONTAINS
     CASE ('rHr')
       cal_num = 4
       CALL errore("i_simple_init", "rHr is deprecated.", 1)
+    CASE ('SLI')
+      cal_num = 5
     CASE DEFAULT
       CALL errore("i_simple_init", "input calculation('" &
                   //TRIM(calculation)//"') is not proper.", 1)

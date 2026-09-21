@@ -6,7 +6,7 @@ PROGRAM i_simple
   USE i_simple_vars, ONLY: i_simple_init, i_simple_setup, &
                            i_simple_fin, i_simple_end_clock
   IMPLICIT NONE
-  CHARACTER(LEN=*), PARAMETER::m_ver = "v1.0.0.1"
+  CHARACTER(LEN=*), PARAMETER::m_ver = "v1.1.2.4"
   COMPLEX(DP), ALLOCATABLE::O_psi(:, :) !< (G,n) O_a|c_nk(G)> (O: Operator)
   COMPLEX(DP), ALLOCATABLE::O_mat(:) !< (n,m) <nk|O_a|mk>
 
@@ -53,6 +53,8 @@ CONTAINS
       CALL i_simple_oam_init()
     CASE (4) ! rHr
       CALL i_simple_oam_init()
+    CASE (5) ! SLI
+      CALL i_simple_sli_init()
     END SELECT
   END SUBROUTINE i_simple_calc_init
 ! ================================================== !
@@ -71,6 +73,8 @@ CONTAINS
       CALL i_simple_rxp_body()
     CASE (4) !rHr
       CALL i_simple_rHr_body()
+    CASE (5) ! SLI
+      CALL i_simple_SLI_body()
     END SELECT
   END SUBROUTINE i_simple_calc_body
 ! ================================================== !
@@ -88,6 +92,8 @@ CONTAINS
       CALL i_simple_oam_fin()
     CASE (4) ! rHr
       CALL i_simple_oam_fin()
+    CASE (5) ! SLI
+      CALL i_simple_sli_fin()
     END SELECT
   END SUBROUTINE i_simple_calc_fin
 END PROGRAM i_simple

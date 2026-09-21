@@ -7,6 +7,7 @@ i_berry_vars.o : e_Ef.o
 i_print_qe.o : c_version.o 
 i_simple_main.o : i_simple_vars.o c_version.o 
 i_simple_oam.o : e_Ef.o i_simple_vars.o 
+i_simple_SLI.o : e_Ef.o i_simple_vars.o 
 i_simple_spin.o : e_Ef.o i_simple_vars.o 
 i_simple_vars.o : e_Ef.o 
 i_simple_vel.o : e_Ef.o i_simple_vars.o 
