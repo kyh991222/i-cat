@@ -9,7 +9,7 @@ PROGRAM i_berry
   USE e_wvfct, ONLY: nbnd, nks, npwx, npol, iks, i_print_iks
   USE i_const, ONLY: m_inv, hbar
   USE i_ppsi, ONLY: i_compute_ppsi, i_compute_pmat
-  USE i_angular, ONLY: i_Spin, i_L_mod
+  USE i_angular, ONLY: i_Spin, i_L_mod, i_SLI
   USE i_berry_vars, ONLY: i_berry_init, i_berry_setup, &
                           i_berry_fin, i_berry_end_clock, &
                           apol, current_berry, &
@@ -27,6 +27,7 @@ PROGRAM i_berry
   COMPLEX(DP), ALLOCATABLE::BC_psi(:, :, :) !< (G,n,b) BC|c_nk(G)> (BC=Ap_b or p_bA)
   COMPLEX(DP), ALLOCATABLE::Anti_mat(:, :, :) !< (n,m,b) <nk|{A,p_b}|mk> (Anti-Commutator)
   COMPLEX(DP), ALLOCATABLE::L_mat(:, :, :) !< (n,m,a) <nk|L_a|mk>
+  COMPLEX(DP), ALLOCATABLE::SLI_mat(:, :, :) !< (n,m,a) <nk|Lambda_a|mk>
   !
   !> init
   CALL e_env("i_berry", m_ver, VERSION)
@@ -48,10 +49,19 @@ PROGRAM i_berry
     IF (.NOT. ALLOCATED(Anti_mat)) &
       ALLOCATE (Anti_mat(nbnd, nbnd, 3))
   END IF
+  IF (lSLI) THEN
+    ALLOCATE (SLI_mat(nbnd, nbnd, 3))
+    IF (.NOT. ALLOCATED(Anti_mat)) &
+      ALLOCATE (Anti_mat(nbnd, nbnd, 3))
+  END IF
 
   DO iks = 1, nks
     CALL c_iks_start('i_berry')
     CALL i_compute_pmat(evc, v_psi, v_mat)
+    IF (lSLI) THEN
+      SLI_mat = (0.0_DP, 0.0_DP)
+      CALL i_SLI(v_mat, SLI_mat)
+    END IF
     v_psi = v_psi*m_inv !< v=p/m
     v_mat = v_mat*m_inv !< v=p/m
 
@@ -105,7 +115,15 @@ PROGRAM i_berry
     !... Relativistic SLI
     IF (lSLI) THEN
       current_berry = 4
-      ! TODO
+      DO apol = 1, 3
+        Anti_mat = (0.0_DP, 0.0_DP)
+        DO bpol = 1, 3
+          CALL i_observ_n(v_mat(:, :, bpol), SLI_mat(:, :, apol), Anti_mat(:, :, bpol))
+          CALL i_observ_n(SLI_mat(:, :, apol), v_mat(:, :, bpol), Anti_mat(:, :, bpol))
+        END DO
+        Anti_mat = Anti_mat/2 !< 1/2{Lambda,v}
+        CALL i_berry_calc(Anti_mat, RBC_kc(apol, :, iks), RHC_cE(apol, :, :))
+      END DO
     END IF
   END DO
 
@@ -117,6 +135,11 @@ PROGRAM i_berry
   END IF
   IF (lorb) THEN
     DEALLOCATE (L_mat)
+    IF (ALLOCATED(Anti_mat)) &
+      DEALLOCATE (Anti_mat)
+  END IF
+  IF (lSLI) THEN
+    DEALLOCATE (SLI_mat)
     IF (ALLOCATED(Anti_mat)) &
       DEALLOCATE (Anti_mat)
   END IF

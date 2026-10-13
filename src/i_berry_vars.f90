@@ -179,9 +179,18 @@ CONTAINS
     IF (lSLI) THEN
       ALLOCATE (RBC_kc(3, 3, nks))
       RBC_kc = 0.0_DP
+      BC_const = +1 !< RBC=+(~)
+      BC_conversion = (BOHR_RADIUS_ANGS**2)
+      RBC_factor = BC_const*BC_conversion
       CALL i_bcnk_init(4)
-      ALLOCATE (RHC_cE(3, 3, E_cnt))
-      RHC_cE = 0.0_DP
+      IF (E_cnt /= 0) THEN
+        ALLOCATE (RHC_cE(3, 3, E_cnt))
+        RHC_cE = 0.0_DP
+        HC_const = -(e1/hbar)/omega/nkstot !< RHC=-(~)
+        HC_conversion = 1.0_DP/BOHR_RADIUS_CM &
+                        *Siemens_Ry2SI
+        RHC_factor = HC_const*HC_conversion
+      END IF
     END IF
   END SUBROUTINE i_berry_setup
   ! ================================================== !
@@ -226,7 +235,14 @@ CONTAINS
     END IF
 
     !... relativistic SLI
-    ! TODO
+    IF (lSLI) THEN
+      CALL i_write_Berry_pol(RBC_kc, RBC_factor, 'R', '(hbar)(Angstrom^2)')
+      DEALLOCATE (RBC_kc)
+      IF (E_cnt /= 0) THEN
+        CALL i_write_HC_pol(RHC_cE, RHC_factor, 'R', '(hbar/e)(S/cm)')
+        DEALLOCATE (RHC_cE)
+      END IF
+    END IF
 
     CALL stop_clock('i_berry_fin')
   CONTAINS
@@ -346,7 +362,7 @@ CONTAINS
     USE mp_pools, ONLY: my_pool_id
     INTEGER, INTENT(IN)::current_berry_
     INTEGER::idx, jdx
-    CHARACTER(LEN=1)::ccal(3) = (/'S', 'L', 'O'/)
+    CHARACTER(LEN=1)::ccal(3) = (/'S', 'L', 'R'/)
     CHARACTER(LEN=1)::cpol(3) = (/'x', 'y', 'z'/)
     CHARACTER(len=10)::postfix
     IF (.NOT. lwrite_bcnk) RETURN
